@@ -6,6 +6,14 @@ multi-page progress dashboard (study/gym/notes/blog); that history was
 intentionally wiped. Everything here is for the owner only. The site is `noindex` and is not
 linked from anywhere.
 
+## Feature freeze (through 2027-01-08)
+
+The owner chose a 30-day freeze so study time goes to CWES, not to this
+site. Until 2027-01-08 only fix bugs and data-safety problems here. If asked
+to build or extend a feature, say it is frozen and first ask how many CWES
+study sessions were done this week; build it only if the owner still wants
+it after that. Switching existing settings (the game off and so on) is fine.
+
 ## What it is
 
 - `index.html` is the site: a static page with inline CSS and JS, no
