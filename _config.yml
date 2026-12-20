@@ -19,6 +19,7 @@ defaults:
 # Keep docs and tooling out of the built site.
 exclude:
   - CLAUDE.md
+  - docs
   - Gemfile
   - Gemfile.lock
   - README.md

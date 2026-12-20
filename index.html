@@ -45,6 +45,17 @@
   }
   .count{font-size:1.5rem; color:var(--fg); letter-spacing:.04em;}
   .count b{color:var(--accent);}
+  /* the progress bar is a mountain: the red part is the ground covered, the
+     climber stands on the ridge at the same spot (see renderGrid) */
+  .peak{height:150px; margin-bottom:2rem; position:relative;}
+  .peak svg.ridge{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  .peak .ridge polygon{vector-effect:non-scaling-stroke; stroke-width:2; stroke-linejoin:miter;}
+  .peak .ridge-base{fill:transparent; stroke:var(--fg);}
+  .peak .ridge-done{fill:var(--accent); stroke:var(--accent); transition:clip-path .18s ease;}
+  .peak .flag{position:absolute; right:calc(3% + 12px); width:14px; height:18px; color:var(--accent);}
+  .peak .climber{position:absolute; width:12px; height:16px; color:var(--fg);
+    transform:translateX(-50%); transition:left .18s ease, bottom .18s ease;}
+  .peak .climber .hat{fill:var(--accent);}
   .bar{height:10px; border:2px solid var(--fg); margin-bottom:2rem; position:relative;}
   .bar > i{display:block; height:100%; background:var(--accent); width:0;
     transition:width .18s ease;}
@@ -608,7 +619,24 @@
         <span id="pct">0%</span>
       </span>
     </div>
-    <div class="bar"><i id="fill"></i></div>
+    <div class="peak" id="peak" role="progressbar" aria-label="progress up the mountain" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <svg class="ridge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon class="ridge-base" id="ridgeBase"></polygon>
+        <polygon class="ridge-done" id="ridgeDone"></polygon>
+      </svg>
+      <svg class="flag" id="peakFlag" viewBox="0 0 14 18" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="2" height="18" fill="currentColor"/><rect x="2" y="0" width="12" height="7" fill="currentColor"/></svg>
+      <svg class="climber" id="climber" viewBox="0 0 12 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect class="hat" x="4" y="0" width="4" height="2"/>
+        <rect x="4" y="2" width="4" height="2" fill="currentColor"/>
+        <rect x="3" y="4" width="6" height="5" fill="currentColor"/>
+        <rect x="9" y="1" width="1" height="8" fill="currentColor"/>
+        <rect x="8" y="1" width="3" height="1" fill="currentColor"/>
+        <rect x="3" y="9" width="2" height="5" fill="currentColor"/>
+        <rect x="7" y="9" width="2" height="5" fill="currentColor"/>
+        <rect x="2" y="14" width="3" height="2" fill="currentColor"/>
+        <rect x="7" y="14" width="3" height="2" fill="currentColor"/>
+      </svg>
+    </div>
     <div class="when">
       <span class="when-l"><label class="len-field">start <input type="date" id="start" aria-label="start date"></label><label class="len-field">days <input type="number" id="tkLen" min="1" max="1000" aria-label="number of days"></label></span>
       <span id="status"></span>
@@ -1153,7 +1181,36 @@ function app(BOOT){
   var doneEl = document.getElementById("done");
   var totalEl = document.getElementById("total");
   var pctEl  = document.getElementById("pct");
-  var fill   = document.getElementById("fill");
+  var peakEl = document.getElementById("peak");
+  var climberEl = document.getElementById("climber");
+  var flagEl = document.getElementById("peakFlag");
+  var ridgeDone = document.getElementById("ridgeDone");
+  // the mountain's ridge: [x%, height 0..1], rising to the summit on the right
+  var RIDGE = [[0,.06],[10,.16],[18,.14],[30,.38],[40,.34],[52,.58],[62,.54],[74,.78],[83,.74],[94,.94],[100,.94]];
+  (function(){
+    var pts = RIDGE.map(function(p){ return p[0] + "," + (100 - p[1]*100); }).join(" ");
+    var poly = "0,100 " + pts + " 100,100";
+    document.getElementById("ridgeBase").setAttribute("points", poly);
+    ridgeDone.setAttribute("points", poly);
+  })();
+  function ridgeAt(x){          // ridge height (0..1) at x percent
+    for(var i=1;i<RIDGE.length;i++){
+      if(x <= RIDGE[i][0]){
+        var a = RIDGE[i-1], b = RIDGE[i];
+        return a[1] + (b[1]-a[1]) * (b[0]===a[0] ? 0 : (x-a[0])/(b[0]-a[0]));
+      }
+    }
+    return RIDGE[RIDGE.length-1][1];
+  }
+  function renderPeak(pct){
+    var x = 3 + pct * 0.94;     // keep the climber inside the frame
+    var H = peakEl.clientHeight || 150;
+    climberEl.style.left = x + "%";
+    climberEl.style.bottom = Math.max(0, ridgeAt(x) * H - 2) + "px";
+    flagEl.style.bottom = (ridgeAt(94) * H - 2) + "px";
+    ridgeDone.style.clipPath = "inset(0 " + (100 - x) + "% 0 0)";
+    peakEl.setAttribute("aria-valuenow", pct);
+  }
   var label  = document.getElementById("label");
   var reset  = document.getElementById("reset");
   var dayCard  = document.getElementById("dayCard");
@@ -1259,7 +1316,7 @@ function app(BOOT){
     totalEl.textContent = T.n;
     var pct = Math.round(done/T.n*100);
     pctEl.textContent = pct + "%";
-    fill.style.width = pct + "%";
+    renderPeak(pct);
 
     var st = streaks();
     streakEl.textContent = st.cur;
