@@ -46,6 +46,8 @@ How the state is saved (IndexedDB, localStorage mirror, safety copies, other tab
   `state.days`. `loadTracker(t)` rebuilds the grid, note cards and fields
   when a different tracker is shown.
   `start` is an optional `YYYY-MM-DD` start date (empty string when unset).
+  `peak: false` (absent otherwise) shows that tracker's progress as the plain
+  bar instead of the default mountain (`docs/tracker.md`).
   `dayNotes` maps a day index to that day's body (a list of blocks). `stickies`
   is the list of added notes, each `{ id, title, pinned, done, check, blocks }`. A
   block is `{ id, type, text, done }` with type `text`, `todo`, `h` (heading),

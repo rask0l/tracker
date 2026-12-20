@@ -19,7 +19,8 @@ it after that. Switching existing settings (the game off and so on) is fine.
 - `index.html` is the site: a static page with inline CSS and JS, no
   framework, no Jekyll layout. Page types live in their own scripts:
   `finance.js`, `planner.js` (Command Center and the game), `vault.js`
-  (CWES notes) and `journal.js`, each loaded by a plain script tag before
+  (CWES notes), `journal.js` and `peak.js` (the default mountain view of a
+  tracker's progress), each loaded by a plain script tag before
   the app; bump its `?v=` when it changes so browsers don't keep an old copy.
 - State is browser-only (IndexedDB, optional Cloudflare sync in `sync/`).
   The JSON export is the backup; there is deliberately no database.
@@ -31,7 +32,7 @@ if a change crosses areas, read each one.
 
 | Touching | Read |
 |---|---|
-| tracker grid, note cards, Day card, streaks, start date | `docs/tracker.md` |
+| tracker grid, note cards, Day card, streaks, start date, `peak.js` | `docs/tracker.md` |
 | `save()`, `load()`, `normalize()`, saved shape, blocks, export/import, safety copies, tabs, `sync/` | `docs/storage.md` |
 | `renderPage()`, page kinds, sidebar, icons, covers, page items, undo/redo, reset | `docs/pages.md` |
 | `finance.js` | `docs/finance.md` |
