@@ -18,6 +18,8 @@ Test, in order:
 5. **Console.** Read the console for errors and warnings after each step.
 6. **Small screen.** Resize under 900px and check the sidebar opens with the fixed menu button.
 
+**Shared CSS and markup.** When the diff adds, removes or renames a CSS rule, grep every `.js` file and `index.html` for who else uses that class. Then open each page kind that uses it and check the element is actually visible, using screenshots and computed styles (height, border, fill), not just the console. A missing rule throws no error, so "no console errors" proves nothing here. (A deleted `.bar` rule once broke the planner and vault progress bars this way.)
+
 Also look for, borrowed from gstack's QA issue taxonomy:
 - **Dead controls:** buttons or shortcuts that do nothing, and destructive actions with no two-click confirm.
 - **State that doesn't persist:** anything that is lost on refresh or when switching pages and coming back.
