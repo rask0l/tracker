@@ -19,8 +19,9 @@ it after that. Switching existing settings (the game off and so on) is fine.
 - `index.html` is the site: a static page with inline CSS and JS, no
   framework, no Jekyll layout. Page types live in their own scripts:
   `finance.js`, `planner.js` (Command Center and the game), `vault.js`
-  (CWES notes), `journal.js` and `peak.js` (the default mountain view of a
-  tracker's progress), each loaded by a plain script tag before
+  (CWES notes), `journal.js`, `peak.js` (the default mountain view of a
+  tracker's progress) and `focus.js` (focus mode: one skill tracked by study
+  time on the home tracker), each loaded by a plain script tag before
   the app; bump its `?v=` when it changes so browsers don't keep an old copy.
 - State is browser-only (IndexedDB, optional Cloudflare sync in `sync/`).
   The JSON export is the backup; there is deliberately no database.
@@ -39,6 +40,7 @@ if a change crosses areas, read each one.
 | `planner.js`, the game, quests, badges, `linkStreaks()` | `docs/planner.md` |
 | `vault.js` | `docs/vault.md` |
 | `journal.js` | `docs/journal.md` |
+| `focus.js`, focus mode, the sidebar's "more" | `docs/focus.md` |
 
 When behaviour changes, update the matching `docs/` file in the same commit.
 

@@ -360,6 +360,16 @@
     color:var(--muted); font:inherit; font-size:.68rem; letter-spacing:.1em;
     text-transform:uppercase; padding:.55rem; cursor:pointer;}
   .sb-new:hover{border-color:var(--accent); color:var(--accent);}
+  /* focus mode (focus.js): home shows the study panel; everything else waits behind "more" */
+  body.fx-home #homeView > .stats,
+  body.fx-home:not(.fx-days) #homeView > .layout,
+  body.fx-home:not(.fx-days) #homeView > footer{display:none;}
+  body.fx-on:not(.fx-more-open) .sb-item.fx-more:not(.on),
+  body.fx-on:not(.fx-more-open) #sbGame,
+  body.fx-on:not(.fx-more-open) #sbNew{display:none;}
+  .sb-more{margin-top:.3rem; background:transparent; border:none; color:var(--muted); font:inherit;
+    font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; text-align:left; padding:.3rem .45rem; cursor:pointer;}
+  .sb-more:hover, .sb-more:focus-visible{color:var(--fg); outline:none;}
   .sb-foot{margin-top:.7rem; padding-top:.7rem; border-top:2px solid var(--line);}
   .sb-tools{display:flex; gap:.4rem;}
   .sb-tools .btn{flex:1 1 0; padding:.35rem .4rem; font-size:.62rem;}
@@ -605,6 +615,7 @@
     </div>
 
     <div id="homeView">
+    <div id="focusView" hidden></div>
     <div class="stats">
       <span class="count"><b id="done">0</b> / <span id="total">100</span></span>
       <span class="right">
@@ -616,7 +627,7 @@
     <div class="bar" id="bar"><i id="fill"></i></div>
     <div class="peak" id="peak" hidden></div>
     <div class="when">
-      <span class="when-l"><label class="len-field">start <input type="date" id="start" aria-label="start date"></label><label class="len-field">days <input type="number" id="tkLen" min="1" max="1000" aria-label="number of days"></label><button type="button" class="len-field peak-tg" id="peakTg" aria-pressed="false" title="switch between the mountain and the plain bar">mountain</button></span>
+      <span class="when-l"><label class="len-field">start <input type="date" id="start" aria-label="start date"></label><label class="len-field">days <input type="number" id="tkLen" min="1" max="1000" aria-label="number of days"></label><button type="button" class="len-field peak-tg" id="peakTg" aria-pressed="false" title="switch between the mountain and the plain bar">mountain</button><button type="button" class="len-field peak-tg" id="focusTg" hidden title="focus mode: one skill, tracked by study time">focus</button></span>
       <span id="status"></span>
     </div>
 
@@ -657,6 +668,7 @@
 <script src="vault.js?v=7"></script>
 <script src="journal.js?v=4"></script>
 <script src="peak.js?v=9"></script>
+<script src="focus.js?v=1"></script>
 <script>
 // ---------- storage ----------
 // Everything is saved to IndexedDB, which has room for photos and covers
@@ -949,6 +961,10 @@ function app(BOOT){
         : Planner.mergeGames(st.pages.filter(function(p){ return p.kind === "planner" && p.planner; }).map(function(p){ return p.planner.game; }));
     }else if(o.game) st.game = o.game;       // planner.js didn't load: keep it exactly as saved
     if(window.Planner && st.game && !st.game.pageMade) makeGamePage(st);
+    // focus mode (focus.js): absent means a fresh one, switched on; if focus.js
+    // didn't load, keep it exactly as saved
+    if(window.Focus) st.focus = Focus.normalize(o.focus);
+    else if(o.focus) st.focus = o.focus;
     return st;
   }
   // the game gets its own page, once: right after the first Command Center
@@ -1156,6 +1172,7 @@ function app(BOOT){
   }
 
   var state = load();
+  if(window.Focus && !state.focus) state.focus = Focus.fresh();   // a first visit skips normalize()
   curSnap = snapOf(state);       // loading on its own is not a change
   var T = state;        // the tracker on screen: the home state or a tracker page
   var grid   = document.getElementById("grid");
@@ -1975,6 +1992,7 @@ function app(BOOT){
     if(trackers.some(function(t){
       return t.days.some(Boolean) || Object.keys(t.dayNotes).some(function(k){ return !isBlank(t.dayNotes[k]); });
     })) return true;
+    if(window.Focus && state.focus && Focus.hasData(state.focus)) return true;
     return [state].concat(state.pages).some(function(p){
       if(p.items && p.items.length) return true;
       if(p.kind === "doc") return !isBlank(p.blocks);
@@ -2111,6 +2129,83 @@ function app(BOOT){
       Planner.countDays(p.planner, dates).forEach(function(c, i){ if(c && !t.days[i]) t.days[i] = true; });
     });
   }
+  // ---- focus mode (focus.js): one skill, tracked by study time ----
+  // The skill is the home tracker's title. Every focus save ticks the home box
+  // of each day whose minutes reach the goal (never unticks), in the same save.
+  var focusView = document.getElementById("focusView");
+  var focusTg = document.getElementById("focusTg");
+  var fxDays = false, fxMore = false;          // this session only: show the grid / the other pages
+  function focusOn(){ return !!(window.Focus && state.focus && state.focus.on); }
+  function focusTicks(){
+    var F = state.focus;
+    if(!focusOn() || !F.set) return;
+    if(!parseDate(state.start)) state.start = iso(todayDate());
+    var s = parseDate(state.start);
+    Object.keys(F.log).forEach(function(k){
+      if(F.log[k] < F.goal) return;
+      var d = parseDate(k), i = d ? Math.round((d - s) / 86400000) : -1;
+      if(i >= 0 && i < state.n && !state.days[i]) state.days[i] = true;
+    });
+  }
+  // anything on the home tracker worth keeping when a new skill takes over
+  function homeHasOld(){
+    return state.days.some(Boolean) || Object.keys(state.dayNotes).some(function(k){ return !isBlank(state.dayNotes[k]); })
+      || state.stickies.length > 0;
+  }
+  // a new skill: the old ticks, notes and cards move to their own tracker page (first under
+  // "more"), the old log to focus.past, and home starts fresh today. One save, one undo step.
+  function startSkill(name, goal){
+    var F = state.focus;
+    if(F.timer){ F.timer = null; }
+    if(homeHasOld()){
+      var old = normTracker(JSON.parse(JSON.stringify({ n:state.n, title:state.title, days:state.days, label:state.label,
+        dayNotes:state.dayNotes, stickies:state.stickies, start:state.start, peak:state.peak })), state.n, state.title);
+      old.kind = "tracker"; old.id = uid(); old.icon = null; old.cover = null; old.items = [];
+      if(!old.title) old.title = "old tracker";
+      state.pages.unshift(old);
+      // a Command Center that kept the home streak keeps the old tracker's instead
+      state.pages.forEach(function(p){
+        if(p.kind === "planner" && p.planner && p.planner.streak && p.planner.streak.page === "home") p.planner.streak.page = old.id;
+      });
+    }
+    if(F.set && Object.keys(F.log).length) F.past.push({ skill:state.title, goal:F.goal, to:iso(todayDate()), log:F.log });
+    F.log = {}; F.goal = goal; F.set = true;
+    state.title = String(name).slice(0, 60); state.label = "";
+    state.days = []; for(var i = 0; i < state.n; i++) state.days.push(false);
+    state.dayNotes = {}; state.stickies = [];
+    state.start = iso(todayDate());
+    save();
+    loadTracker(state);
+    renderPage();
+  }
+  function paintFocus(p){
+    var on = focusOn(), home = on && p === state;
+    document.body.classList.toggle("fx-on", on);
+    document.body.classList.toggle("fx-home", home);
+    document.body.classList.toggle("fx-days", fxDays);
+    document.body.classList.toggle("fx-more-open", fxMore);
+    focusView.hidden = !home;
+    focusTg.hidden = !window.Focus || !state.focus || on || p !== state;
+    if(!home){ focusView.innerHTML = ""; return; }
+    var vp = state.pages.filter(function(x){ return x.kind === "vault"; })[0];
+    Focus.mount({
+      root:focusView, focus:state.focus,
+      skill:function(){ return state.title; },
+      save:function(){ focusTicks(); var r = save(); if(T === state) renderGrid(); return r; },
+      startSkill:startSkill, hasOld:homeHasOld,
+      notes:vp ? function(){ openVaultPage(); } : null,
+      off:function(){ state.focus.on = false; save(); renderPage(); },
+      days:function(){ fxDays = !fxDays; document.body.classList.toggle("fx-days", fxDays); },
+      daysShown:function(){ return fxDays; }
+    });
+  }
+  focusTg.addEventListener("click", function(){
+    if(!window.Focus || !state.focus) return;
+    state.focus.on = true; focusTicks(); save();
+    if(T === state) renderGrid();
+    renderPage();
+  });
+
   // ---- one game for the whole site (planner.js scores it) ----
   // every planner page (the first is the main one: quests, bosses, the cleared-day streak),
   // trackers no planner keeps (+20 xp a ticked box) and Finance pages (+15 xp a day with money logged)
@@ -2289,10 +2384,15 @@ function app(BOOT){
     scheduleProfile();
     sbList.innerHTML = "";
     var open = cur();
+    // focus mode keeps only home and the notes in view; the rest sit behind "more"
+    var fx = focusOn(), hiddenN = 0;
+    document.body.classList.toggle("fx-on", fx);
     [state].concat(state.pages).forEach(function(p){
       var home = isHome(p);
       var row = document.createElement("div");
-      row.className = "sb-item" + (p === open ? " on" : "");
+      var more = fx && !home && p.kind !== "vault";
+      if(more) hiddenN++;
+      row.className = "sb-item" + (p === open ? " on" : "") + (more ? " fx-more" : "");
       row.setAttribute("role","link"); row.tabIndex = 0;
       var ico = document.createElement("span");
       ico.className = "sb-ico";
@@ -2328,6 +2428,16 @@ function app(BOOT){
       row.addEventListener("keydown", function(e){ if(e.key === "Enter") open_(); });
       sbList.appendChild(row);
     });
+    if(fx){
+      var mb = document.createElement("button");
+      mb.type = "button"; mb.className = "sb-more";
+      mb.textContent = fxMore ? "less ▴" : "more" + (hiddenN ? " (" + hiddenN + ")" : "") + " ▾";
+      mb.setAttribute("aria-expanded", fxMore ? "true" : "false");
+      mb.addEventListener("click", function(){
+        fxMore = !fxMore; document.body.classList.toggle("fx-more-open", fxMore); renderSidebar();
+      });
+      sbList.appendChild(mb);
+    }
   }
   var sbNew = document.getElementById("sbNew"), newPop = null;
   function closeNewPop(){ if(newPop && newPop.parentNode) newPop.parentNode.removeChild(newPop); newPop = null; }
@@ -2594,6 +2704,7 @@ function app(BOOT){
     docFontBtn.hidden = tk || special; closeFontPop();
     renderCover(); renderIcon(); renderItems(); renderSidebar(); paintSub();
     document.title = p.title || "untitled";
+    paintFocus(p);
     window.scrollTo(0, 0);
   }
 
