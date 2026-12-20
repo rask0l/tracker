@@ -131,6 +131,8 @@ function normalize(x){
     // flexible: quests only ask for outcomes (time, days, early starts); structured adds labs, theory, topics, long blocks
     questStyle:s.questStyle === "structured" ? "structured" : "flexible",
     dayMode:s.dayMode === "list" ? "list" : "timeline",
+    // the simple view (default): a plain planner, no areas, targets, quests, templates or reviews
+    simple:s.simple !== false,
     weekStart:(Number.isInteger(s.weekStart) && s.weekStart >= 0 && s.weekStart <= 6) ? s.weekStart : 0 };
 
   var ids = {};
@@ -885,6 +887,8 @@ function mount(ctx){
   var u = uiState[p.id] || (uiState[p.id] = { view:"day", date:today(), form:null, tplSave:false, flash:"", qarea:"personal" });
   function commit(){ gameStep(); ctx.save(); draw(); }
   function areaName(a){ return a === "personal" ? "personal" : P.areas[a].name; }
+  // the simple view hides everything but the plan itself; "full view" brings the rest back
+  function simple(){ return P.settings.simple !== false; }
 
   // ----- occurrences -----
   var ix = { byDate:{}, over:{}, spans:[] }, byDate = ix.byDate, over = ix.over;
@@ -2093,7 +2097,7 @@ function mount(ctx){
     buildIndex();
     curG = computeGame();
     drawnOn = today();
-    if(!GM.off) noteShown(curG);
+    if(!GM.off && (ctx.gameOnly || !simple())) noteShown(curG);     // no achievement pop-ups in the simple view
     if(ctx.gameOnly){
       if(timerTick){ clearInterval(timerTick); timerTick = null; }
       if(nowTick){ clearInterval(nowTick); nowTick = null; }
@@ -2115,10 +2119,11 @@ function mount(ctx){
       if(!root.isConnected){ clearInterval(nowTick); nowTick = null; return; }
       if(root.offsetParent !== null && !dayTurned()) repaintDash();
     }, 30000);
+    if(simple() && (u.view === "focus" || u.view === "settings")) u.view = "day";
     root.appendChild(dashboard());
-    root.appendChild(quickBar());
+    if(!simple() || P.timer) root.appendChild(quickBar());      // a running timer always shows
     root.appendChild(toolbar());
-    if(u.keys) root.appendChild(keysPanel());
+    if(u.keys && !simple()) root.appendChild(keysPanel());
     if(u.form) root.appendChild(form());
     body = h("div", { class:"pl-body" });
     root.appendChild(body);
@@ -2135,12 +2140,13 @@ function mount(ctx){
   // ===== DASHBOARD (always about today and this week) =====
   function dashboard(){
     var t = today(), w = weekStats(wkStart(t)), td = dayStat(t), od = overdueList(t).length, L = linked();
-    var right = ["gym", "cwes", "side"].map(function(a){
+    var right = simple() ? [] : ["gym", "cwes", "side"].map(function(a){
       var A = P.areas[a], v = actual(w, a), hrsUnit = A.unit === "h";
       var txt = hrsUnit ? num(v) + (A.target ? "/" + num(A.target) : "") + "h" : Math.round(v) + (A.target ? "/" + A.target : "");
       return h("span", null, [ A.name.split(" ")[0] + " ", h("b", { text:txt }) ]);
     });
-    if(L) right.push(h("button", { type:"button", class:"pl-slink", title:"kept on “" + L.title + "”", onclick:function(){ u.view = "settings"; draw(); } },
+    if(simple()){}
+    else if(L) right.push(h("button", { type:"button", class:"pl-slink", title:"kept on “" + L.title + "”", onclick:function(){ u.view = "settings"; draw(); } },
       [ "streak ", h("b", { text:String(L.cur) }) ]));
     else right.push(h("button", { type:"button", class:"pl-slink pl-red", text:"link a streak", onclick:function(){ u.view = "settings"; draw(); } }));
     if(od) right.push(h("span", { class:"pl-red", text:od + " overdue" }));
@@ -2165,7 +2171,7 @@ function mount(ctx){
       return h("span", { class:"pl-nextwrap" }, [ chk(it),
         h("button", { type:"button", class:"pl-nextit", onclick:function(){ u.view = "day"; u.date = it.date; openEdit(it); } }, [ hm(it.start) + " " + it.title ]) ]);
     }) : [ h("span", { class:"pl-lmuted", text:"nothing planned" }) ]));
-    var on = !GM.off && curG;
+    var on = !GM.off && curG && !simple();
     return h("div", { class:"pl-dash" }, [ head, bar, on ? xpRow(curG) : null, week, nowP || nextEl, on ? questRow(curG) : null ]);
   }
 
@@ -2303,12 +2309,16 @@ function mount(ctx){
         onclick:function(){ u.date = t; draw(); } })
     ]);
     return h("div", { class:"pl-bar" }, [ nav,
-      h("div", { class:"pl-tabs", role:"tablist" }, [["day", "day"], ["week", "week"], ["focus", "areas"], ["settings", "settings"]].map(function(v){
+      h("div", { class:"pl-tabs", role:"tablist" }, (simple() ? [["day", "day"], ["week", "week"]]
+        : [["day", "day"], ["week", "week"], ["focus", "areas"], ["settings", "settings"]]).map(function(v){
         return h("button", { type:"button", role:"tab", class:"pl-tab" + (u.view === v[0] ? " on" : ""), "aria-selected":u.view === v[0] ? "true" : "false",
           text:v[1], onclick:function(){ u.view = v[0]; u.tplSave = false; u.flash = ""; draw(); } });
       })),
-      h("button", { type:"button", class:"pl-btn pl-ghost pl-keysbtn" + (u.keys ? " on" : ""), text:"keys", title:"shortcuts (?)",
+      simple() ? null : h("button", { type:"button", class:"pl-btn pl-ghost pl-keysbtn" + (u.keys ? " on" : ""), text:"keys", title:"shortcuts (?)",
         "aria-expanded":u.keys ? "true" : "false", onclick:function(){ u.keys = !u.keys; draw(); } }),
+      h("button", { type:"button", class:"pl-btn pl-ghost", text:simple() ? "full view" : "simple view",
+        title:simple() ? "show areas, targets, quests, templates, reviews and settings" : "just the plan: hide areas, targets, quests, templates and reviews",
+        onclick:function(){ P.settings.simple = !simple(); u.keys = false; commit(); } }),
       h("button", { type:"button", class:"pl-btn pl-primary pl-addbtn", text:"+ add", onclick:function(){ openNew({ date:u.date }); } }) ]);
   }
 
@@ -2387,12 +2397,13 @@ function mount(ctx){
       paintNoTime();
     });
     endIn.addEventListener("input", paintNoTime);
-    var title = inp({ type:"text", class:"pl-ftitle", placeholder:"what is it? e.g. SQLi lab, push day, landing page", maxlength:"120" }, "title");
+    var S = simple();
+    var title = inp({ type:"text", class:"pl-ftitle", placeholder:S ? "what is it?" : "what is it? e.g. SQLi lab, push day, landing page", maxlength:"120" }, "title");
     var subs = SUBS[d.area];
     var grid = h("div", { class:"pl-fgrid" }, [
       h("label", { class:"wide" }, [ "title", title ]),
-      h("label", null, [ "focus area", sel("area", AREAS.map(function(a){ return [a, areaName(a)]; }), true) ]),
-      subs.length ? h("label", null, [ "type", sel("sub", [["", "—"]].concat(subs.map(function(s){
+      S ? null : h("label", null, [ "focus area", sel("area", AREAS.map(function(a){ return [a, areaName(a)]; }), true) ]),
+      !S && subs.length ? h("label", null, [ "type", sel("sub", [["", "—"]].concat(subs.map(function(s){
         return [s, s === "flex" ? "flex time (if work allows)" : s];
       }))) ]) : null,
       h("label", null, [ ruleMode ? "starts" : "date", inp({ type:"date" }, "date") ]),
@@ -2401,7 +2412,7 @@ function mount(ctx){
       d.allDay && !seriesScope ? h("label", null, [ "until (optional)", inp({ type:"date" }, "to") ]) : null,
       h("label", { class:"pl-check" }, [ h("input", { type:"checkbox", checked:d.allDay ? true : null,
         onchange:function(e){ d.allDay = e.target.checked; draw(); } }), "all day" ]),
-      h("label", null, [ "priority", sel("prio", PRIO_NAME.map(function(n, i){ return [String(i), n + (i ? " " + PRIO[i] : "")]; })) ]),
+      S ? null : h("label", null, [ "priority", sel("prio", PRIO_NAME.map(function(n, i){ return [String(i), n + (i ? " " + PRIO[i] : "")]; })) ]),
       seriesScope ? null : h("label", null, [ "deadline", inp({ type:"date" }, "due") ]),
       showRepeat ? h("label", null, [ "repeat", sel("repeat", (seriesScope ? [] : [["none", "no"]]).concat([["daily", "every day"], ["weekdays", "weekdays (mon–fri)"],
         ["weekly", "every " + DAYNAME[wd(d.date || today())].toLowerCase()], ["custom", "pick days"]]), true) ]) : null,
@@ -2409,7 +2420,7 @@ function mount(ctx){
         return h("button", { type:"button", class:"pl-dtog" + (d.days[i] ? " on" : ""), "aria-pressed":d.days[i] ? "true" : "false", text:n,
           onclick:function(){ d.days[i] = !d.days[i]; draw(); } });
       })) : null,
-      h("label", { class:"wide" }, [ "notes", inp({ tag:"textarea", rows:"2", placeholder:"topics, links, what done looks like…", maxlength:"2000" }, "notes") ])
+      h("label", { class:"wide" }, [ "notes", inp({ tag:"textarea", rows:"2", placeholder:S ? "anything to remember" : "topics, links, what done looks like…", maxlength:"2000" }, "notes") ])
     ]);
     if(d.area === "work" && d.sub === "flex") grid.appendChild(h("p", { class:"pl-hint wide", text:"flex time isn't counted as work. plan study or side hustle inside it." }));
     paintNoTime(); grid.appendChild(noTime);
@@ -2588,15 +2599,16 @@ function mount(ctx){
     // --- left: task list + timeline ---
     var left = h("div", { class:"pl-dmain" });
     // timeline or a plain checklist of the day
-    var listMode = P.settings.dayMode === "list";
+    var listMode = P.settings.dayMode === "list", S = simple();
+    if(S) u.planDay = false;
     left.appendChild(h("div", { class:"pl-dhead" }, [
       h("div", { class:"pl-toggle pl-modes" }, [["timeline", "timeline"], ["list", "list"]].map(function(m){
         return h("button", { type:"button", class:"pl-tog" + (P.settings.dayMode === m[0] ? " on" : ""), "aria-pressed":P.settings.dayMode === m[0] ? "true" : "false", text:m[1],
           onclick:function(){ if(P.settings.dayMode !== m[0]){ P.settings.dayMode = m[0]; commit(); } } });
       })),
-      h("button", { type:"button", class:"pl-link pl-planlink" + (u.planDay ? " on" : ""), text:"plan day",
+      S ? null : h("button", { type:"button", class:"pl-link pl-planlink" + (u.planDay ? " on" : ""), text:"plan day",
         onclick:function(){ u.planDay = !u.planDay; draw(); var x = root.querySelector(".pl-plan"); if(x) x.focus(); } }),
-      h("button", { type:"button", class:"pl-link" + (P.rest[d] ? " on" : ""), text:P.rest[d] ? "rest day ✓" : "rest day",
+      S ? null : h("button", { type:"button", class:"pl-link" + (P.rest[d] ? " on" : ""), text:P.rest[d] ? "rest day ✓" : "rest day",
         onclick:function(){ if(P.rest[d]) delete P.rest[d]; else P.rest[d] = true; commit(); } })
     ]));
     // time per area for the day: done / planned (flex windows and all-day items aren't time)
@@ -2606,7 +2618,7 @@ function mount(ctx){
       var pa = perArea[it.area] || (perArea[it.area] = { plan:0, done:0 });
       pa.plan += mins(it); if(it.done) pa.done += mins(it);
     });
-    var sumAreas = AREAS.filter(function(a){ return perArea[a] && perArea[a].plan > 0; });
+    var sumAreas = S ? [] : AREAS.filter(function(a){ return perArea[a] && perArea[a].plan > 0; });
     if(sumAreas.length) left.appendChild(h("div", { class:"pl-dsum", title:"done / planned today" }, sumAreas.map(function(a){
       var pa = perArea[a], all = pa.done >= pa.plan;
       return h("span", { class:"a-" + a + (all ? " on" : "") }, [ areaName(a) + " ",
@@ -2616,8 +2628,8 @@ function mount(ctx){
     else if(!items.length) left.appendChild(h("div", { class:"pl-emptyday" }, [
       h("b", { text:"nothing planned" + (d === t ? " today" : "") }),
       h("div", { class:"pl-frow" }, [
-        h("button", { type:"button", class:"pl-btn pl-primary", text:"plan the day", onclick:function(){ u.planDay = true; draw(); var x = root.querySelector(".pl-plan"); if(x) x.focus(); } }),
-        h("button", { type:"button", class:"pl-btn", text:"+ add one thing", onclick:function(){ openNew({ date:d }); } }) ]) ]));
+        S ? null : h("button", { type:"button", class:"pl-btn pl-primary", text:"plan the day", onclick:function(){ u.planDay = true; draw(); var x = root.querySelector(".pl-plan"); if(x) x.focus(); } }),
+        h("button", { type:"button", class:"pl-btn" + (S ? " pl-primary" : ""), text:"+ add one thing", onclick:function(){ openNew({ date:d }); } }) ]) ]));
     // all-day items sit above everything else
     items.filter(function(it){ return it.allDay; }).forEach(function(it){
       left.appendChild(h("div", { class:"pl-allday a-" + it.area, title:tip(it), onclick:function(){ openEdit(it); } }, [
@@ -2690,9 +2702,9 @@ function mount(ctx){
       tools.push(armed(h("button", { type:"button", class:"pl-btn", text:"carry " + unfinished.length + " to " + DOW[wd(nd)].toLowerCase() }),
         "sure?", function(){ unfinished.forEach(function(a){ a.date = nd; }); commit(); }));
     }
-    tools.push(templateRow("day", d));
+    if(!S) tools.push(templateRow("day", d));
     left.appendChild(h("div", { class:"pl-foot" }, tools));
-    if(d <= t){
+    if(d <= t && !S){
       var rb = textBox("reflection", P.reflect, d, REFLECT, true);
       if(u.openRefl){ rb.open = true; u.openRefl = false; setTimeout(function(){ var ta = rb.querySelector("textarea"); if(ta){ ta.focus(); ta.scrollIntoView({ block:"center" }); } }, 0); }
       left.appendChild(rb);
@@ -2719,7 +2731,7 @@ function mount(ctx){
       return h("button", { type:"button", class:"pl-dlrow", onclick:function(){ u.date = a.date; openEdit(a); } },
         [ h("span", { text:a.title }), h("small", { text:a.due === t ? "today" : dayLabel(a.due).toLowerCase() }) ]);
     })));
-    var fs = freeSlots(d, blocks).slice(0, 3);
+    var fs = S ? [] : freeSlots(d, blocks).slice(0, 3);
     if(fs.length){
       var rows = fs.map(function(x){
         var inFlex = 0;
@@ -2973,9 +2985,11 @@ function mount(ctx){
     var mon = wkStart(u.date), t = today(), w = weekStats(mon);
     var cols = [];
     for(var k = 0; k < 7; k++) cols.push(dayCol(addDays(mon, k), w.days[k], t));
-    if(!GM.off){ var B = mon === wkStart(t) ? curG.boss : bossOf(mon, w); var bc = bossCard(B); if(bc) body.appendChild(bc);
+    var S = simple();
+    if(!GM.off && !S){ var B = mon === wkStart(t) ? curG.boss : bossOf(mon, w); var bc = bossCard(B); if(bc) body.appendChild(bc);
       if(mon === wkStart(t) && curG.weekQ.length) body.appendChild(h("div", { class:"pl-wquests" }, curG.weekQ.map(questLine))); }
     body.appendChild(h("div", { class:"pl-week" }, cols));
+    if(S) return;          // the simple view: just the seven days
     var prevMon = addDays(mon, -7);
     var copyable = 0;
     for(var j = 0; j < 7; j++) (byDate[addDays(prevMon, j)] || []).forEach(function(a){ if(!a.ruleId) copyable++; });

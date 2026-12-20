@@ -21,7 +21,7 @@ Page kinds, the URL hash, icons, covers, free-floating page items, undo/redo and
   `loadTracker()` when the tracker changes, and redraws cover, icon, page
   items and sidebar. Clicking the empty space under a document continues it.
   Deleting a page from the sidebar takes two clicks. In focus mode the
-  sidebar shows only home and CWES notes pages, the rest behind `more`
+  sidebar shows only home and the skill's notes page, the rest behind `more`
   (`docs/focus.md`). The sidebar collapses
   with `«` (remembered as `sidebarHidden`); under 900px it is an overlay
   opened with the fixed `☰` button. Arrow-key day stepping only runs on

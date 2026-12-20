@@ -20,8 +20,8 @@ it after that. Switching existing settings (the game off and so on) is fine.
   framework, no Jekyll layout. Page types live in their own scripts:
   `finance.js`, `planner.js` (Command Center and the game), `vault.js`
   (CWES notes), `journal.js`, `peak.js` (the default mountain view of a
-  tracker's progress) and `focus.js` (focus mode: one skill tracked by study
-  time on the home tracker), each loaded by a plain script tag before
+  tracker's progress) and `focus.js` (focus mode, the default: master one
+  skill, tracked by practice time on the home tracker), each loaded by a plain script tag before
   the app; bump its `?v=` when it changes so browsers don't keep an old copy.
 - State is browser-only (IndexedDB, optional Cloudflare sync in `sync/`).
   The JSON export is the backup; there is deliberately no database.

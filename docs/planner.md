@@ -12,7 +12,18 @@ The planner, quick log, timer, streak links and the site-wide game (XP, quests, 
   no tiles, legends or explanatory copy. Rows show only time, title,
   priority and due date; area, type and "repeats" live in the tooltip
   (`tip()`), and week columns leave out flex windows. One toolbar row holds
-  the day/week nav, the tabs (day, week, areas, settings) and `+ add`. `planner` is `{ v:1, areas, settings, acts, rules,
+  the day/week nav, the tabs (day, week, areas, settings) and `+ add`.
+  - Simple view (`settings.simple`, on unless saved as `false`; the
+    owner found the full one too complicated): the page is just a
+    planner. It hides the area targets, streak link, xp and quest rows,
+    the quick log (unless a timer is running), the areas and settings
+    tabs, keys, plan day, rest day, per-area sums, templates, the
+    reflection, free slots, and in the week view the boss, quests, copy
+    last week, scorecard and weekly review. The form drops area, type and
+    priority (new items are `personal`). Achievement pop-ups wait for the
+    full view. `full view` / `simple view` in the toolbar switches it, one
+    save. Nothing is removed from the data.
+  `planner` is `{ v:1, areas, settings, acts, rules,
   streak, timer, game, reflect, reviews, rest, templates }`.
   - Dates are local `YYYY-MM-DD` strings and times are minutes from
     midnight (`start`/`end`, both null for a task with no time), so nothing

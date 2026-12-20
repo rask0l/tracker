@@ -40,7 +40,8 @@ How the state is saved (IndexedDB, localStorage mirror, safety copies, other tab
   page, item or note instead of failing the whole load. The saved shape is
   `{ n, title, days, label, dayNotes, stickies, start, lastExport, items, cover, icon, pages, sidebarHidden, game, focus }`
   (`game` is the site-wide game record, see Command Center below; `focus`
-  is focus mode's skill, goal, timer and study log, see `docs/focus.md`).
+  is focus mode's goal, timer, practice log, sessions, next plan and notes
+  page, see `docs/focus.md`).
   The root holds the home tracker's own fields (`normTracker()` validates
   the per-tracker part for home and tracker pages alike); `T` is the tracker
   on screen and all tracker code reads `T.days`, `T.n` and so on, never

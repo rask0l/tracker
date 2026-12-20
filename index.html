@@ -664,11 +664,11 @@
 
 <!-- the Finance, Command Center and CWES notes page types live in their own files -->
 <script src="finance.js?v=3"></script>
-<script src="planner.js?v=31"></script>
+<script src="planner.js?v=32"></script>
 <script src="vault.js?v=7"></script>
 <script src="journal.js?v=4"></script>
 <script src="peak.js?v=9"></script>
-<script src="focus.js?v=1"></script>
+<script src="focus.js?v=2"></script>
 <script>
 // ---------- storage ----------
 // Everything is saved to IndexedDB, which has room for photos and covers
@@ -2168,8 +2168,9 @@ function app(BOOT){
         if(p.kind === "planner" && p.planner && p.planner.streak && p.planner.streak.page === "home") p.planner.streak.page = old.id;
       });
     }
-    if(F.set && Object.keys(F.log).length) F.past.push({ skill:state.title, goal:F.goal, to:iso(todayDate()), log:F.log });
-    F.log = {}; F.goal = goal; F.set = true;
+    if(F.set && (Object.keys(F.log).length || F.sessions.length))
+      F.past.push({ skill:state.title, goal:F.goal, to:iso(todayDate()), log:F.log, sessions:F.sessions });
+    F.log = {}; F.sessions = []; F.next = ""; F.page = ""; F.goal = goal; F.set = true;   // the old notes page stays, under "more"
     state.title = String(name).slice(0, 60); state.label = "";
     state.days = []; for(var i = 0; i < state.n; i++) state.days.push(false);
     state.dayNotes = {}; state.stickies = [];
@@ -2177,6 +2178,21 @@ function app(BOOT){
     save();
     loadTracker(state);
     renderPage();
+  }
+  // the skill's own notes: a plain document page, made the first time it is opened
+  function focusPage(){
+    var F = state.focus, p = F && F.page ? pageById(F.page) : null;
+    return p && p.kind === "doc" ? p : null;
+  }
+  function focusNotes(){
+    var p = focusPage();
+    if(!p){
+      p = { kind:"doc", id:uid(), title:(state.title || "skill") + " notes", label:"", icon:null, cover:null,
+            blocks:[mkBlock("text","",false)], items:[] };
+      state.pages.unshift(p); state.focus.page = p.id; save();
+    }
+    go(p.id);
+    if(isNarrow()) document.body.classList.remove("sb-shown");
   }
   function paintFocus(p){
     var on = focusOn(), home = on && p === state;
@@ -2187,13 +2203,12 @@ function app(BOOT){
     focusView.hidden = !home;
     focusTg.hidden = !window.Focus || !state.focus || on || p !== state;
     if(!home){ focusView.innerHTML = ""; return; }
-    var vp = state.pages.filter(function(x){ return x.kind === "vault"; })[0];
     Focus.mount({
       root:focusView, focus:state.focus,
       skill:function(){ return state.title; },
       save:function(){ focusTicks(); var r = save(); if(T === state) renderGrid(); return r; },
       startSkill:startSkill, hasOld:homeHasOld,
-      notes:vp ? function(){ openVaultPage(); } : null,
+      notes:focusNotes,
       off:function(){ state.focus.on = false; save(); renderPage(); },
       days:function(){ fxDays = !fxDays; document.body.classList.toggle("fx-days", fxDays); },
       daysShown:function(){ return fxDays; }
@@ -2384,13 +2399,13 @@ function app(BOOT){
     scheduleProfile();
     sbList.innerHTML = "";
     var open = cur();
-    // focus mode keeps only home and the notes in view; the rest sit behind "more"
-    var fx = focusOn(), hiddenN = 0;
+    // focus mode keeps only home and the skill's notes in view; the rest sit behind "more"
+    var fx = focusOn(), hiddenN = 0, fxPage = fx ? focusPage() : null;
     document.body.classList.toggle("fx-on", fx);
     [state].concat(state.pages).forEach(function(p){
       var home = isHome(p);
       var row = document.createElement("div");
-      var more = fx && !home && p.kind !== "vault";
+      var more = fx && !home && p !== fxPage;
       if(more) hiddenN++;
       row.className = "sb-item" + (p === open ? " on" : "") + (more ? " fx-more" : "");
       row.setAttribute("role","link"); row.tabIndex = 0;
