@@ -1693,7 +1693,9 @@ function mount(ctx){
     }
     if(lk.picks){ G = computeGame(); lockQuests(g, G); }
     var fresh = !g.level;
-    if(!fresh && !g.off && before){
+    // the simple view scores and records everything as usual, it just shows no xp toasts or celebrations
+    var pops = ctx.gameOnly || !simple();
+    if(!fresh && !g.off && before && pops){
       var gain = 0, crit = false, labels = [], big = null, quests = [], wqs = [], sweep = null;
       G.events.forEach(function(e){
         if(before.keys[e.key]) return;
@@ -2097,7 +2099,7 @@ function mount(ctx){
     buildIndex();
     curG = computeGame();
     drawnOn = today();
-    if(!GM.off && (ctx.gameOnly || !simple())) noteShown(curG);     // no achievement pop-ups in the simple view
+    if(!GM.off) noteShown(curG);
     if(ctx.gameOnly){
       if(timerTick){ clearInterval(timerTick); timerTick = null; }
       if(nowTick){ clearInterval(nowTick); nowTick = null; }
@@ -2140,6 +2142,8 @@ function mount(ctx){
   // ===== DASHBOARD (always about today and this week) =====
   function dashboard(){
     var t = today(), w = weekStats(wkStart(t)), td = dayStat(t), od = overdueList(t).length, L = linked();
+    // the simple view: an empty week needs no counts, bar or boxes (kept in the page, hidden, so repaintDash can swap it)
+    if(simple() && w.days.every(function(d){ return !itemsOn(d.date).length; })) return h("div", { class:"pl-dash", hidden:true });
     var right = simple() ? [] : ["gym", "cwes", "side"].map(function(a){
       var A = P.areas[a], v = actual(w, a), hrsUnit = A.unit === "h";
       var txt = hrsUnit ? num(v) + (A.target ? "/" + num(A.target) : "") + "h" : Math.round(v) + (A.target ? "/" + A.target : "");
@@ -2316,7 +2320,7 @@ function mount(ctx){
       })),
       simple() ? null : h("button", { type:"button", class:"pl-btn pl-ghost pl-keysbtn" + (u.keys ? " on" : ""), text:"keys", title:"shortcuts (?)",
         "aria-expanded":u.keys ? "true" : "false", onclick:function(){ u.keys = !u.keys; draw(); } }),
-      h("button", { type:"button", class:"pl-btn pl-ghost", text:simple() ? "full view" : "simple view",
+      h("button", { type:"button", class:"pl-link pl-viewlink", text:simple() ? "full view" : "simple view",
         title:simple() ? "show areas, targets, quests, templates, reviews and settings" : "just the plan: hide areas, targets, quests, templates and reviews",
         onclick:function(){ P.settings.simple = !simple(); u.keys = false; commit(); } }),
       h("button", { type:"button", class:"pl-btn pl-primary pl-addbtn", text:"+ add", onclick:function(){ openNew({ date:u.date }); } }) ]);
@@ -2601,8 +2605,9 @@ function mount(ctx){
     // timeline or a plain checklist of the day
     var listMode = P.settings.dayMode === "list", S = simple();
     if(S) u.planDay = false;
-    left.appendChild(h("div", { class:"pl-dhead" }, [
-      h("div", { class:"pl-toggle pl-modes" }, [["timeline", "timeline"], ["list", "list"]].map(function(m){
+    // the simple view shows the timeline/list toggle only when something has a time
+    var dhead = h("div", { class:"pl-dhead" }, [
+      S && !timed.length ? null : h("div", { class:"pl-toggle pl-modes" }, [["timeline", "timeline"], ["list", "list"]].map(function(m){
         return h("button", { type:"button", class:"pl-tog" + (P.settings.dayMode === m[0] ? " on" : ""), "aria-pressed":P.settings.dayMode === m[0] ? "true" : "false", text:m[1],
           onclick:function(){ if(P.settings.dayMode !== m[0]){ P.settings.dayMode = m[0]; commit(); } } });
       })),
@@ -2610,7 +2615,8 @@ function mount(ctx){
         onclick:function(){ u.planDay = !u.planDay; draw(); var x = root.querySelector(".pl-plan"); if(x) x.focus(); } }),
       S ? null : h("button", { type:"button", class:"pl-link" + (P.rest[d] ? " on" : ""), text:P.rest[d] ? "rest day ✓" : "rest day",
         onclick:function(){ if(P.rest[d]) delete P.rest[d]; else P.rest[d] = true; commit(); } })
-    ]));
+    ]);
+    if(dhead.children.length) left.appendChild(dhead);
     // time per area for the day: done / planned (flex windows and all-day items aren't time)
     var perArea = {};
     items.forEach(function(it){
@@ -2629,7 +2635,7 @@ function mount(ctx){
       h("b", { text:"nothing planned" + (d === t ? " today" : "") }),
       h("div", { class:"pl-frow" }, [
         S ? null : h("button", { type:"button", class:"pl-btn pl-primary", text:"plan the day", onclick:function(){ u.planDay = true; draw(); var x = root.querySelector(".pl-plan"); if(x) x.focus(); } }),
-        h("button", { type:"button", class:"pl-btn" + (S ? " pl-primary" : ""), text:"+ add one thing", onclick:function(){ openNew({ date:d }); } }) ]) ]));
+        h("button", { type:"button", class:"pl-btn", text:"+ add one thing", onclick:function(){ openNew({ date:d }); } }) ]) ]));
     // all-day items sit above everything else
     items.filter(function(it){ return it.allDay; }).forEach(function(it){
       left.appendChild(h("div", { class:"pl-allday a-" + it.area, title:tip(it), onclick:function(){ openEdit(it); } }, [
@@ -2682,7 +2688,7 @@ function mount(ctx){
           h("small", { text:meta(it) + (isNow ? "  now" : "") })
         ]);
       }) : items.length ? [ h("p", { class:"pl-hint", text:"nothing with a time yet" }) ] : []));
-    }else{
+    }else if(!S || timed.length){          // the simple view draws no empty timeline
       grid.title = "click empty time to add · drag a block to move it, its bottom edge to resize";
       left.appendChild(h("div", { class:"pl-gridwrap" }, [ grid ]));
     }
@@ -2692,7 +2698,7 @@ function mount(ctx){
     if(st.sched > P.settings.maxHours * 60) warns.push(hrs(st.sched) + " planned, over your " + P.settings.maxHours + "h limit");
     if(st.total > 14) warns.push(st.total + " things in one day");
     overlaps.forEach(function(it){ warns.push("overlap " + hm(it.start) + "–" + hm(it.end) + " " + it.title); });
-    if(warns.length) left.insertBefore(h("div", { class:"pl-warns" }, warns.map(function(w){ return h("p", { text:w }); })), left.children[sumAreas.length ? 2 : 1]);
+    if(warns.length) left.insertBefore(h("div", { class:"pl-warns" }, warns.map(function(w){ return h("p", { text:w }); })), left.children[(dhead.children.length ? 1 : 0) + (sumAreas.length ? 1 : 0)] || null);
 
     // footer, like the tracker's: day tools on the left, reflection on the right
     var tools = [];
@@ -2703,7 +2709,7 @@ function mount(ctx){
         "sure?", function(){ unfinished.forEach(function(a){ a.date = nd; }); commit(); }));
     }
     if(!S) tools.push(templateRow("day", d));
-    left.appendChild(h("div", { class:"pl-foot" }, tools));
+    if(tools.length) left.appendChild(h("div", { class:"pl-foot" }, tools));
     if(d <= t && !S){
       var rb = textBox("reflection", P.reflect, d, REFLECT, true);
       if(u.openRefl){ rb.open = true; u.openRefl = false; setTimeout(function(){ var ta = rb.querySelector("textarea"); if(ta){ ta.focus(); ta.scrollIntoView({ block:"center" }); } }, 0); }
@@ -3262,6 +3268,8 @@ var css = `
 .pl-bar .pl-navrow{padding-bottom:.45rem;}
 .pl-bar .pl-addbtn{margin-bottom:.45rem;}
 .pl-bar .pl-keysbtn{margin-left:auto; margin-bottom:.45rem;}
+.pl-bar .pl-viewlink{margin-left:auto; margin-bottom:.75rem;}
+.pl-bar .pl-keysbtn + .pl-viewlink{margin-left:0;}
 .pl-keysbtn.on{border-color:var(--fg); color:var(--fg);}
 .pl-keys{display:grid; grid-template-columns:repeat(auto-fill, minmax(10.5rem, 1fr)); gap:.35rem; border:2px solid var(--fg); padding:.6rem; margin:-.6rem 0 1.2rem;}
 .pl-key{display:flex; align-items:center; gap:.6rem; background:transparent; border:2px solid var(--line); color:var(--fg); font:inherit; font-size:.72rem; padding:.4rem .5rem; cursor:pointer; text-align:left;}

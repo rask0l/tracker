@@ -26,9 +26,13 @@ var MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT",
 
 function pad(n){ return (n < 10 ? "0" : "") + n; }
 function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-function isDate(s){ return typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s); }
+// a real local date: "2026-02-30" rolls over in the parser, so it fails the round trip
+function isDate(s){ var d = typeof s === "string" ? parseIso(s) : null; return !!d && iso(d) === s; }
 function parseIso(s){ var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
 function mins(v){ v = Math.round(+v); return v > 0 && v < 1441 ? v : 0; }
+// a session can be longer than a day (a timer left running, then "log all"): up to 14 days
+var SESS_MAX = 20160;
+function sessMins(v){ v = Math.round(+v); return v > 0 && v <= SESS_MAX ? v : 0; }
 function str(v, n){ return typeof v === "string" ? v.slice(0, n) : ""; }
 function rid(){ return "s" + Math.random().toString(36).slice(2, 9); }
 function normLog(o){
@@ -39,11 +43,11 @@ function normLog(o){
 function normSessions(a){
   if(!Array.isArray(a)) return [];
   var seen = {};
-  return a.filter(function(s){ return s && isDate(s.date) && mins(s.min); }).slice(-5000).map(function(s){
+  return a.filter(function(s){ return s && isDate(s.date) && sessMins(s.min); }).map(function(s){
     var id = str(s.id, 40) || rid();
     if(seen[id]) id = rid();
     seen[id] = 1;
-    return { id:id, date:s.date, min:mins(s.min), text:str(s.text, 500) };
+    return { id:id, date:s.date, min:sessMins(s.min), text:str(s.text, 500) };
   });
 }
 function normGoal(g){ g = Math.round(+g); return g >= 5 && g <= 720 ? g : 120; }
@@ -56,7 +60,8 @@ function normalize(f){
     on: f.on !== false,
     set: !!f.set,
     goal: normGoal(f.goal),
-    timer: at > 0 && at <= Date.now() + 60000 ? { at:at } : null,
+    // up to a day ahead: another device's clock may run fast, and its running session must survive sync
+    timer: at > 0 && at <= Date.now() + 86400000 ? { at:at } : null,
     log: normLog(f.log),
     sessions: normSessions(f.sessions),
     next: str(f.next, 300),
@@ -149,14 +154,24 @@ function twoClick(b, label, sure, fn){
   });
 }
 
-var tick = null;
-var ask = null;          // the session just finished, waiting for its line (this page view only)
-var flash = "";          // a milestone just passed
+var LONG = 12 * 3600000;  // a session longer than this was probably left running: ask before logging it
+var tick = null;          // the running clock's 1s repaint
+var midT = null;          // the redraw at the next local midnight
+var ask = null;           // the session just finished, waiting for its line (this page view only)
+var forgot = null;        // { at, stop, thenNew }: a long session waiting for its real length (this page view only)
+var flash = null;         // { h, text }: a milestone just passed, shown while the total still reaches it
 var allSessions = false;
+var moreOpen = false;     // the footer's ⋯ (this session only)
+// "3d 4h", or "13h 05m" under a day
+function span(ms){
+  var m = Math.round(ms / 60000), d = Math.floor(m / 1440);
+  return d ? d + "d " + Math.floor(m % 1440 / 60) + "h" : hm(m);
+}
 // switching: the "new skill" form over a skill already set (nothing changes until start)
 function mount(ctx, switching){
   var root = ctx.root, F = ctx.focus;
   if(tick){ clearInterval(tick); tick = null; }
+  if(midT){ clearTimeout(midT); midT = null; }
   root.innerHTML = "";
   var box = el("section", "fx");
   root.appendChild(box);
@@ -185,43 +200,89 @@ function setup(ctx, box, switching){
   var go = btn("fx-start", "start", function(){
     var n = name.value.trim();
     if(!n){ name.focus(); return; }
-    ask = null; flash = "";
+    ask = null; flash = null;
     ctx.startSkill(n, goal);
   });
   box.appendChild(go);
   if(ctx.hasOld()) box.appendChild(el("p", "fx-note", "your current ticks and notes move to their own page under \"more\". nothing is deleted."));
-  if(switching){
-    var back = el("div", "fx-foot");
-    back.appendChild(btn("fx-link", "cancel", function(){ mount(ctx); }));
-    box.appendChild(back);
+  var back = el("div", "fx-foot");
+  if(switching) back.appendChild(btn("fx-link", "cancel", function(){ mount(ctx); }));
+  else{
+    // a way back to the tracker as it is, nothing moved
+    var off = btn("fx-link", "focus off", function(){ ctx.off(); });
+    off.title = "keep the tracker as it is (turn focus mode on later with the focus button under the title)";
+    back.appendChild(off);
   }
+  box.appendChild(back);
   name.addEventListener("keydown", function(e){ if(e.key === "Enter") go.click(); if(e.key === "Escape" && switching) mount(ctx); });
-  name.focus();
+  // only when asked for: a focused unsaved field on first setup would keep Ctrl+Shift+Z for itself
+  if(switching) name.focus();
 }
 
 function main(ctx, box){
   var F = ctx.focus;
+  if(!F.timer || (forgot && forgot.at !== F.timer.at)) forgot = null;   // undone, synced or restarted elsewhere
+
+  // add a stopped session: its minutes split at midnight, one session row, then ask what was done
+  function logged(from, to, m){
+    var before = totalMins(F);
+    addTime(F, from, to);
+    if(m > 0){
+      var s = { id:rid(), date:iso(new Date(from)), min:Math.min(SESS_MAX, m), text:"" };
+      F.sessions.push(s);
+      ask = { id:s.id, text:F.next };
+      milestone(before, totalMins(F));
+    }
+  }
+  // the one stop path (stop button and new skill): a long session asks for its real length first
+  function stop(thenNew){
+    var at = F.timer.at, now = Date.now();
+    if(now - at > LONG){ forgot = { at:at, stop:now, thenNew:!!thenNew }; mount(ctx); return; }
+    F.timer = null;
+    logged(at, now, Math.round((now - at) / 60000));
+    ctx.save(); mount(ctx, !!thenNew);
+  }
+  // one of the long-session answers, in one save
+  function settle(fn){
+    var thenNew = forgot.thenNew;
+    F.timer = null; fn(); forgot = null;
+    ctx.save(); mount(ctx, thenNew);
+  }
 
   // ---- start / stop ----
   var run = btn("fx-run", "", function(){
-    if(F.timer){
-      var at = F.timer.at, now = Date.now(), before = totalMins(F);
-      F.timer = null;
-      addTime(F, at, now);
-      var m = Math.round((now - at) / 60000);
-      if(m > 0){
-        var s = { id:rid(), date:iso(new Date(at)), min:Math.min(1440, m), text:"" };
-        F.sessions.push(s);
-        ask = { id:s.id, text:F.next };
-        milestone(before, totalMins(F));
-      }
-    }else{ F.timer = { at:Date.now() }; ask = null; flash = ""; }
+    if(forgot){ var fi = box.querySelector(".fx-forgot input"); if(fi) fi.focus(); return; }
+    if(F.timer){ stop(false); return; }
+    F.timer = { at:Date.now() }; ask = null; flash = null;
     ctx.save(); mount(ctx);
   });
   var discard = btn("fx-link fx-discard", "discard", null);
   twoClick(discard, "discard", "sure? discard", function(){ F.timer = null; ctx.save(); mount(ctx); });
   var runRow = el("div", "fx-runrow"); runRow.appendChild(run); runRow.appendChild(discard);
   box.appendChild(runRow);
+
+  // ---- a session left running: how long was really practised? ----
+  if(forgot){
+    var fb = el("div", "fx-ask fx-forgot");
+    fb.appendChild(el("span", "fx-k", "this ran " + span(forgot.stop - forgot.at) + ". how long did you really practise?"));
+    var frow = el("div", "fx-askrow");
+    var fin = el("input"); fin.maxLength = 20; fin.placeholder = "45m, 1h30 …";
+    fin.setAttribute("data-native-undo", ""); fin.setAttribute("aria-label", "how long you really practised");
+    var logIt = btn("fx-link", "log it", function(){
+      var m = parseMins(fin.value);
+      if(!m || m > Math.round((forgot.stop - forgot.at) / 60000)){ fin.focus(); return; }
+      settle(function(){ logged(forgot.stop - m * 60000, forgot.stop, m); });   // ending when stop was pressed
+    });
+    var logAll = btn("fx-link", "log all", function(){
+      settle(function(){ logged(forgot.at, forgot.stop, Math.round((forgot.stop - forgot.at) / 60000)); });
+    });
+    var drop = btn("fx-link", "discard", null);
+    twoClick(drop, "discard", "sure? discard", function(){ settle(function(){}); });
+    fin.addEventListener("keydown", function(e){ if(e.key === "Enter") logIt.click(); });
+    frow.appendChild(fin); frow.appendChild(logIt); frow.appendChild(logAll); frow.appendChild(drop);
+    fb.appendChild(frow);
+    box.appendChild(fb);       // not focused on its own: a focused unsaved field would keep the next Ctrl+Z
+  }
 
   // ---- the plan for the next session (or the one running) ----
   var nextRow = el("label", "fx-next");
@@ -252,12 +313,13 @@ function main(ctx, box){
       askIn.addEventListener("keydown", function(e){ if(e.key === "Enter") keep.click(); if(e.key === "Escape") skip.click(); });
       row.appendChild(askIn); row.appendChild(keep); row.appendChild(skip);
       askBox.appendChild(row);
-      box.appendChild(askBox);
-      setTimeout(function(){ askIn.focus(); askIn.select(); }, 0);
+      box.appendChild(askBox);     // not focused on its own, so the first Ctrl+Z still undoes the session
     }else ask = null;
   }
-  if(!ask) box.appendChild(nextRow);
-  if(flash){ box.appendChild(el("p", "fx-flash", flash)); }
+  if(!ask && !forgot) box.appendChild(nextRow);
+  // an undone or discarded session takes its milestone line with it
+  if(flash && totalMins(F) >= flash.h * 60) box.appendChild(el("p", "fx-flash", flash.text));
+  else flash = null;
 
   // ---- today, week, streak ----
   var todayV = el("b"), goalV = el("span", "fx-of"), weekV = el("b"), streakV = el("b");
@@ -299,7 +361,7 @@ function main(ctx, box){
       r.appendChild(el("span", "fx-sday", dayLabel(s.date)));
       r.appendChild(el("span", "fx-smin", hm(s.min)));
       var t = el("input", "fx-stext"); t.value = s.text; t.maxLength = 500; t.placeholder = "—";
-      t.setAttribute("aria-label", "what you worked on, " + dayLabel(s.date));
+      t.setAttribute("aria-label", "what you worked on, " + dayLabel(s.date)); t.title = "click to edit";
       t.addEventListener("input", function(){ s.text = t.value; ctx.save(); });
       r.appendChild(t);
       list.appendChild(r);
@@ -339,32 +401,63 @@ function main(ctx, box){
   var notesBtn = btn("fx-link", "notes →", function(){ ctx.notes(); });
   var daysBtn = btn("fx-link", ctx.daysShown() ? "hide days" : "show days", function(){ ctx.days(); mount(ctx); });
   var newBtn = btn("fx-link", "new skill", function(){
-    // a running session is logged to this skill first
-    if(F.timer){ addTime(F, F.timer.at, Date.now()); F.timer = null; ctx.save(); }
+    // a running session is stopped and logged to this skill first, like the stop button
+    if(F.timer){
+      if(forgot){ forgot.thenNew = true; var fi = box.querySelector(".fx-forgot input"); if(fi) fi.focus(); return; }
+      stop(true); return;
+    }
     mount(ctx, true);
   });
   newBtn.title = "start over with another skill: this one's days move to their own page";
   var offBtn = btn("fx-link", "focus off", function(){ ctx.off(); });
   offBtn.title = "show the full site again (turn it back on with the focus button under the title)";
-  [logBtn, notesBtn, goalBtn, daysBtn, newBtn, offBtn].forEach(function(b){ foot.appendChild(b); });
+  // the rarely used links wait behind ⋯
+  var xtra = el("span", "fx-xtra"); xtra.hidden = !moreOpen;
+  [goalBtn, daysBtn, newBtn, offBtn].forEach(function(b){ xtra.appendChild(b); });
+  var moreBtn = btn("fx-link fx-xbtn" + (moreOpen ? " on" : ""), "⋯", function(){
+    moreOpen = !moreOpen; xtra.hidden = !moreOpen;
+    moreBtn.classList.toggle("on", moreOpen); moreBtn.setAttribute("aria-expanded", moreOpen ? "true" : "false");
+  });
+  moreBtn.setAttribute("aria-expanded", moreOpen ? "true" : "false");
+  moreBtn.setAttribute("aria-label", "more: goal, days, new skill, focus off");
+  moreBtn.title = "goal, show days, new skill, focus off";
+  [logBtn, notesBtn, moreBtn, xtra].forEach(function(b){ foot.appendChild(b); });
   box.appendChild(foot);
   box.appendChild(logRow);
 
   function milestone(before, after){
-    MILES.forEach(function(h){ if(before < h * 60 && after >= h * 60) flash = h + " hours of " + (ctx.skill() || "practice") + ". keep going."; });
+    MILES.forEach(function(h){ if(before < h * 60 && after >= h * 60) flash = { h:h, text:h + " hours of " + (ctx.skill() || "practice") + ". keep going." }; });
   }
+  // a new day with the panel on screen: draw it again (not while typing in it; try again in a minute)
+  function atMidnight(){
+    midT = null;
+    if(!box.isConnected) return;
+    var a = document.activeElement;
+    if(a && box.contains(a) && a.tagName === "INPUT"){ midT = setTimeout(atMidnight, 60000); return; }
+    mount(ctx);
+  }
+  midT = setTimeout(atMidnight, shift(today(), 1).getTime() - Date.now() + 1000);
   function paint(){
-    if(!box.isConnected){ if(tick){ clearInterval(tick); tick = null; } return; }
-    var k = iso(today()), live = F.timer ? Math.max(0, Date.now() - F.timer.at) : 0, lm = live / 60000;
-    var t = (F.log[k] || 0) + lm;
-    run.textContent = F.timer ? "■ stop · " + clock(live) : "▶ start session";
-    run.classList.toggle("live", !!F.timer);
-    discard.hidden = !F.timer;
+    if(!box.isConnected){
+      if(tick){ clearInterval(tick); tick = null; }
+      if(midT){ clearTimeout(midT); midT = null; }
+      return;
+    }
+    // today and this week only get the part of a running session since their own start;
+    // a long session waiting for its answer counts nowhere yet and its clock stands still
+    var now = Date.now(), d0 = today(), k = iso(d0), on = !!F.timer && !forgot, at = on ? F.timer.at : now;
+    var live = Math.max(0, now - at), lm = live / 60000;
+    var dayM = Math.max(0, now - Math.max(at, d0.getTime())) / 60000;
+    var weekM = Math.max(0, now - Math.max(at, shift(d0, -((d0.getDay() + 6) % 7)).getTime())) / 60000;
+    var t = (F.log[k] || 0) + dayM;
+    run.textContent = forgot ? "■ stopped · " + clock(forgot.stop - forgot.at) : F.timer ? "■ stop · " + clock(live) : "▶ start session";
+    run.classList.toggle("live", on);
+    discard.hidden = !F.timer || !!forgot;
     todayV.textContent = hm(t);
     goalV.textContent = " / " + hm(F.goal);
     fill.style.width = Math.min(100, t / F.goal * 100) + "%";
     bar.classList.toggle("met", t >= F.goal);
-    weekV.textContent = hm(weekMins(F) + lm);
+    weekV.textContent = hm(weekMins(F) + weekM);
     var s = streak(F);
     streakV.textContent = s + (s === 1 ? " day" : " days");
     var tot = totalMins(F) + lm, nextH = null;
@@ -375,47 +468,50 @@ function main(ctx, box){
       if(!done && nextH === null) nextH = h;
     });
     toGo.textContent = nextH ? " · " + hm(nextH * 60 - tot) + " to " + nextH + "h" : " · every milestone reached";
-    if(F.timer && !tick) tick = setInterval(paint, 1000);
-    if(!F.timer && tick){ clearInterval(tick); tick = null; }
-    document.title = F.timer ? "■ " + clock(live) + " · " + (ctx.skill() || "focus") : (ctx.skill() || "untitled");
+    if(on && !tick) tick = setInterval(paint, 1000);
+    if(!on && tick){ clearInterval(tick); tick = null; }
+    document.title = on ? "■ " + clock(live) + " · " + (ctx.skill() || "focus") : (ctx.skill() || "untitled");
   }
   paint();
 }
 
 var css = [
-  ".fx{border:2px solid var(--fg); padding:1.4rem 1.4rem 1.1rem; margin:0 0 1.6rem; background:var(--bg);}",
-  ".fx-k{display:block; font-size:.62rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);}",
+  ".fx{border:2px solid var(--line); padding:1.4rem 1.4rem 1.1rem; margin:0 0 1.6rem; background:var(--bg);}",
+  ".fx-k{display:block; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);}",
   ".fx-q{margin:.4rem 0 .7rem; font-size:1rem; color:var(--fg);}",
   ".fx-name{display:block; width:100%; max-width:26rem; background:transparent; border:none; border-bottom:2px solid var(--line);",
   "  color:var(--fg); font:inherit; font-size:1.6rem; font-weight:700; letter-spacing:.06em; padding:.2rem 0; margin-bottom:1.3rem; outline:none;}",
-  ".fx-name::placeholder{color:var(--line); font-weight:400; font-size:1.1rem;}",
+  ".fx-name::placeholder{color:var(--muted); font-weight:400; font-size:1.1rem;}",
   ".fx-name:focus{border-bottom-color:var(--accent);}",
   ".fx-goals{display:flex; flex-wrap:wrap; gap:.4rem; margin:.5rem 0 1.3rem;}",
   ".fx-goal{background:transparent; border:2px solid var(--line); color:var(--muted); font:inherit; font-size:.78rem; padding:.35rem .8rem; cursor:pointer;}",
   ".fx-goal:hover{border-color:var(--fg); color:var(--fg);}",
   ".fx-goal.on{border-color:var(--accent); color:var(--accent);}",
-  ".fx-start, .fx-run{display:block; width:100%; background:var(--accent); border:2px solid var(--accent); color:var(--accent-ink);",
-  "  font:inherit; font-size:1.05rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; padding:1rem; cursor:pointer;}",
-  ".fx-start:hover, .fx-run:hover, .fx-start:focus-visible, .fx-run:focus-visible{background:var(--fg); border-color:var(--fg); outline:none;}",
-  ".fx-run.live{background:transparent; color:var(--accent); font-variant-numeric:tabular-nums;}",
-  ".fx-run.live:hover, .fx-run.live:focus-visible{background:transparent; border-color:var(--fg); color:var(--fg);}",
+  ".fx-goal:focus-visible{border-color:var(--fg); color:var(--fg); outline:none;}",
+  /* idle: an outline; running: the one solid red block */
+  ".fx-start, .fx-run{display:block; width:100%; background:transparent; border:2px solid var(--fg); color:var(--fg);",
+  "  font:inherit; font-size:1.05rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:1rem; cursor:pointer;}",
+  ".fx-start:hover, .fx-run:hover, .fx-start:focus-visible, .fx-run:focus-visible{background:var(--fg); border-color:var(--fg); color:var(--accent-ink); outline:none;}",
+  ".fx-run.live{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-variant-numeric:tabular-nums;}",
+  ".fx-run.live:hover, .fx-run.live:focus-visible{background:var(--fg); border-color:var(--fg); color:var(--accent-ink);}",
   ".fx-note{margin:.8rem 0 0; font-size:.7rem; color:var(--muted); line-height:1.5;}",
   ".fx-runrow{display:flex; align-items:center; gap:.8rem;}",
   ".fx-runrow .fx-run{flex:1 1 auto;}",
   ".fx-next{display:flex; align-items:center; gap:.8rem; margin-top:.8rem; border-bottom:2px solid var(--line);}",
-  ".fx-next:focus-within{border-bottom-color:var(--fg);}",
+  ".fx-next:focus-within{border-bottom-color:var(--accent);}",
   ".fx-next .fx-k{flex:0 0 auto;}",
   ".fx-next input, .fx-askrow input, .fx-stext{flex:1 1 auto; min-width:0; background:transparent; border:none; color:var(--fg); font:inherit; font-size:.85rem; padding:.45rem 0; outline:none;}",
-  ".fx-next input::placeholder, .fx-askrow input::placeholder, .fx-stext::placeholder{color:var(--line);}",
-  ".fx-ask{margin-top:.8rem; border:2px solid var(--accent); padding:.7rem .8rem .3rem;}",
-  ".fx-ask .fx-k{color:var(--accent);}",
+  ".fx-next input::placeholder, .fx-askrow input::placeholder, .fx-stext::placeholder{color:var(--muted);}",
+  ".fx-askrow input:focus{box-shadow:inset 0 -2px 0 var(--accent);}",
+  ".fx-ask{margin-top:.8rem; border:2px solid var(--fg); padding:.7rem .8rem .3rem;}",
+  ".fx-ask .fx-k{color:var(--fg);}",
   ".fx-askrow{display:flex; align-items:center; gap:1rem;}",
   ".fx-flash{margin:.7rem 0 0; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--accent);}",
   ".fx-stats{display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:1rem; margin:1.3rem 0 1.1rem;}",
   ".fx-v{margin-top:.25rem; font-size:1.35rem; color:var(--fg); font-variant-numeric:tabular-nums;}",
   ".fx-v b{font-weight:700;}",
   ".fx-of{color:var(--muted); font-size:.8rem;}",
-  ".fx-bar{height:6px; border:2px solid var(--line); margin-top:.45rem; position:relative;}",
+  ".fx-bar{height:8px; border:2px solid var(--line); margin-top:.45rem; position:relative;}",
   ".fx-bar i{position:absolute; left:0; top:0; bottom:0; background:var(--fg);}",
   ".fx-bar.met{border-color:var(--accent);} .fx-bar.met i{background:var(--accent);}",
   ".fx-miles{border-top:2px solid var(--line); padding-top:.8rem; margin-bottom:1rem;}",
@@ -427,22 +523,31 @@ var css = [
   ".fx-mark.on i{background:var(--accent); border-color:var(--accent);}",
   ".fx-mark.on{color:var(--fg);}",
   ".fx-sessions{border-top:2px solid var(--line); padding-top:.8rem; margin-bottom:1rem;}",
-  ".fx-srow{display:flex; align-items:center; gap:.9rem; border-bottom:1px solid #1d1d1d;}",
+  ".fx-srow{display:flex; align-items:center; gap:.9rem;}",
   ".fx-sday{flex:0 0 7.5rem; font-size:.62rem; letter-spacing:.12em; color:var(--muted);}",
   ".fx-smin{flex:0 0 4.2rem; font-size:.75rem; color:var(--fg); font-variant-numeric:tabular-nums;}",
-  ".fx-stext{font-size:.78rem; padding:.35rem 0;}",
+  /* the session lines are editable: a faint underline on hover, a red one while typing */
+  ".fx-stext{font-size:.78rem; padding:.35rem 0; cursor:text;}",
+  ".fx-stext:hover{box-shadow:inset 0 -2px 0 var(--line);}",
+  ".fx-stext:focus{box-shadow:inset 0 -2px 0 var(--accent);}",
   ".fx-sessions .fx-link{margin-top:.5rem;}",
   ".fx-foot{display:flex; flex-wrap:wrap; gap:.3rem 1.1rem; border-top:2px solid var(--line); padding-top:.8rem;}",
+  ".fx-xtra{display:flex; flex-wrap:wrap; gap:.3rem 1.1rem;}",
   ".fx-link{background:transparent; border:none; padding:0; color:var(--muted); font:inherit; font-size:.66rem;",
-  "  letter-spacing:.12em; text-transform:uppercase; cursor:pointer;}",
-  ".fx-link:hover, .fx-link:focus-visible{color:var(--fg); outline:none;}",
+  "  letter-spacing:.12em; text-transform:uppercase; cursor:pointer; white-space:nowrap;}",
+  /* ⋯ stays quiet but gets a touch-sized target */
+  ".fx-xbtn{font-size:1rem; line-height:1; letter-spacing:0; min-width:1.75rem; min-height:1.5rem; padding:.2rem .4rem; margin:-.35rem 0;}",
+  ".fx-link:hover, .fx-xbtn.on{color:var(--fg);}",
+  ".fx-link:focus-visible{color:var(--fg); outline:2px solid var(--fg); outline-offset:2px;}",
   ".fx-link.armed{color:var(--accent);}",
   ".fx-discard{flex:0 0 auto;}",
   ".fx-log{display:flex; gap:.6rem; align-items:center; margin-top:.7rem;}",
   ".fx-log input{width:10rem; background:transparent; border:2px solid var(--line); color:var(--fg); font:inherit; font-size:.78rem; padding:.3rem .45rem; outline:none;}",
-  ".fx-log input:focus{border-color:var(--fg);}",
+  ".fx-log input::placeholder{color:var(--muted);}",
+  ".fx-log input:focus{border-color:var(--accent);}",
   "@media (max-width:640px){ .fx{padding:1rem;} .fx-stats{grid-template-columns:1fr 1fr;} .fx-stats .fx-stat:first-child{grid-column:1 / -1;}",
-  "  .fx-sday{flex-basis:5.4rem;} .fx-smin{flex-basis:3.4rem;} .fx-next{flex-wrap:wrap; gap:0;} .fx-next .fx-k{padding-top:.5rem;} }"
+  "  .fx-sday{flex-basis:5.4rem;} .fx-smin{flex-basis:3.4rem;} .fx-next{flex-wrap:wrap; gap:.3rem .8rem;} .fx-next .fx-k{padding-top:.5rem;}",
+  "  .fx-askrow{flex-wrap:wrap; gap:.4rem 1rem; padding-bottom:.4rem;} .fx-askrow input{flex-basis:100%;} }"
 ].join("\n");
 var style = document.createElement("style");
 style.textContent = css;

@@ -19,10 +19,17 @@ The planner, quick log, timer, streak links and the site-wide game (XP, quests, 
     the quick log (unless a timer is running), the areas and settings
     tabs, keys, plan day, rest day, per-area sums, templates, the
     reflection, free slots, and in the week view the boss, quests, copy
-    last week, scorecard and weekly review. The form drops area, type and
-    priority (new items are `personal`). Achievement pop-ups wait for the
-    full view. `full view` / `simple view` in the toolbar switches it, one
-    save. Nothing is removed from the data.
+    last week, scorecard and weekly review. With nothing at all planned
+    this week the dashboard (count, bar, week boxes, next, and with it the
+    overdue count) is hidden too. A day where nothing has a time shows no
+    timeline and no timeline/list toggle; a day with no items at all shows
+    the "nothing planned" card with a plain `+ add one thing`. The day's
+    footer is left out when it has no tools in it. The form drops
+    area, type and priority (new items are `personal`). `gameStep` still
+    scores and records everything (quests locked, level, badge dates), it
+    only skips the xp toasts and celebrations; `noteShown()` runs as in the
+    full view. `full view` / `simple view` is a quiet link at the right of
+    the tabs and switches it, one save. Nothing is removed from the data.
   `planner` is `{ v:1, areas, settings, acts, rules,
   streak, timer, game, reflect, reviews, rest, templates }`.
   - Dates are local `YYYY-MM-DD` strings and times are minutes from
@@ -115,7 +122,8 @@ The planner, quick log, timer, streak links and the site-wide game (XP, quests, 
     `Planner.score(gameSources(), state.game)` adds up every planner page
     (the first in the sidebar is the main one: daily quests, the weekly
     boss and the cleared-day streak come from it; the others add XP and
-    hours), trackers no planner keeps (+20 xp a ticked, dated box),
+    hours), trackers no planner keeps (+20 xp a ticked, dated box; home
+    is left out while focus mode is on with a skill set, `docs/focus.md`),
     Finance pages (+15 xp a day with money logged, a "log today's money"
     quest, and the "money & trackers" badges) and CWES notes pages
     (`vaults`, read by `vaultScore()` in planner.js). The notes feed the

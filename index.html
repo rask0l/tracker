@@ -369,7 +369,8 @@
   body.fx-on:not(.fx-more-open) #sbNew{display:none;}
   .sb-more{margin-top:.3rem; background:transparent; border:none; color:var(--muted); font:inherit;
     font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; text-align:left; padding:.3rem .45rem; cursor:pointer;}
-  .sb-more:hover, .sb-more:focus-visible{color:var(--fg); outline:none;}
+  .sb-more:hover{color:var(--fg);}
+  .sb-more:focus-visible{color:var(--fg); outline:2px solid var(--fg); outline-offset:2px;}
   .sb-foot{margin-top:.7rem; padding-top:.7rem; border-top:2px solid var(--line);}
   .sb-tools{display:flex; gap:.4rem;}
   .sb-tools .btn{flex:1 1 0; padding:.35rem .4rem; font-size:.62rem;}
@@ -664,11 +665,11 @@
 
 <!-- the Finance, Command Center and CWES notes page types live in their own files -->
 <script src="finance.js?v=3"></script>
-<script src="planner.js?v=32"></script>
+<script src="planner.js?v=33"></script>
 <script src="vault.js?v=7"></script>
 <script src="journal.js?v=4"></script>
 <script src="peak.js?v=9"></script>
-<script src="focus.js?v=2"></script>
+<script src="focus.js?v=3"></script>
 <script>
 // ---------- storage ----------
 // Everything is saved to IndexedDB, which has room for photos and covers
@@ -2148,26 +2149,29 @@ function app(BOOT){
     });
   }
   // anything on the home tracker worth keeping when a new skill takes over
+  // (load() adds one blank note card to a new profile: that one is not worth a page)
   function homeHasOld(){
-    return state.days.some(Boolean) || Object.keys(state.dayNotes).some(function(k){ return !isBlank(state.dayNotes[k]); })
-      || state.stickies.length > 0;
+    return state.days.some(Boolean) || String(state.label || "").trim() !== "" || Object.keys(state.dayNotes).some(function(k){ return !isBlank(state.dayNotes[k]); })
+      || state.stickies.some(function(s){ return String(s.title || "").trim() || s.done || s.pinned || !isBlank(s.blocks); });
   }
   // a new skill: the old ticks, notes and cards move to their own tracker page (first under
   // "more"), the old log to focus.past, and home starts fresh today. One save, one undo step.
   function startSkill(name, goal){
     var F = state.focus;
     if(F.timer){ F.timer = null; }
+    var old = null;
     if(homeHasOld()){
-      var old = normTracker(JSON.parse(JSON.stringify({ n:state.n, title:state.title, days:state.days, label:state.label,
+      old = normTracker(JSON.parse(JSON.stringify({ n:state.n, title:state.title, days:state.days, label:state.label,
         dayNotes:state.dayNotes, stickies:state.stickies, start:state.start, peak:state.peak })), state.n, state.title);
       old.kind = "tracker"; old.id = uid(); old.icon = null; old.cover = null; old.items = [];
       if(!old.title) old.title = "old tracker";
       state.pages.unshift(old);
-      // a Command Center that kept the home streak keeps the old tracker's instead
-      state.pages.forEach(function(p){
-        if(p.kind === "planner" && p.planner && p.planner.streak && p.planner.streak.page === "home") p.planner.streak.page = old.id;
-      });
     }
+    // a Command Center that kept the home streak keeps the old tracker's instead; with no
+    // old tracker it is unlinked, so it never ticks the new skill's days
+    state.pages.forEach(function(p){
+      if(p.kind === "planner" && p.planner && p.planner.streak && p.planner.streak.page === "home") p.planner.streak.page = old ? old.id : "";
+    });
     if(F.set && (Object.keys(F.log).length || F.sessions.length))
       F.past.push({ skill:state.title, goal:F.goal, to:iso(todayDate()), log:F.log, sessions:F.sessions });
     F.log = {}; F.sessions = []; F.next = ""; F.page = ""; F.goal = goal; F.set = true;   // the old notes page stays, under "more"
@@ -2223,11 +2227,13 @@ function app(BOOT){
 
   // ---- one game for the whole site (planner.js scores it) ----
   // every planner page (the first is the main one: quests, bosses, the cleared-day streak),
-  // trackers no planner keeps (+20 xp a ticked box) and Finance pages (+15 xp a day with money logged)
+  // trackers no planner keeps (+20 xp a ticked box) and Finance pages (+15 xp a day with money logged).
+  // Once a skill is set in focus mode, home is the skill, ticked from practice time: milestones, not the
+  // game, so it earns nothing (before a skill is chosen home's old ticks still count).
   function gameSources(){
     return {
       planners:state.pages.filter(function(p){ return p.kind === "planner" && p.planner; }),
-      trackers:[state].concat(state.pages.filter(function(p){ return p.kind === "tracker"; }))
+      trackers:(focusOn() && state.focus.set ? [] : [state]).concat(state.pages.filter(function(p){ return p.kind === "tracker"; }))
         .filter(function(tr){ return !plannerFor(tr); })
         .map(function(tr){ return { id:trackerKey(tr), title:tr.title, start:tr.start, n:tr.n, days:tr.days }; }),
       finances:state.pages.filter(function(p){ return p.kind === "finance" && p.finance; }).map(function(p){ return p.finance; }),
