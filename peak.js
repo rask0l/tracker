@@ -54,7 +54,7 @@ var CREST = [[.60,.10],[.585,.28],[.62,.44],[.585,.60],[.63,.78],[.60,1.02]];
 // (every turn sits below the ridge and west of the crest)
 var ROUTE = [[.06,.915],[.26,.875],[.14,.835],[.33,.79],[.20,.745],[.40,.70],[.28,.655],[.46,.61],
   [.35,.565],[.51,.52],[.41,.475],[.54,.43],[.475,.40],[.565,.35],[.52,.32],[.575,.26],
-  [.565,.225],[.597,.13]];                 // ends just under the top, so he has headroom
+  [.565,.235],[.583,.19]];                 // ends just below and left of the top, so he stands beside the flag
 var SNOWLINE = .33;
 
 function ridgeV(u){
@@ -366,13 +366,19 @@ function basecamp(x, y){
     '<rect class="pk-hit" x="' + r1(x - 16) + '" y="' + r1(y - 10) + '" width="30" height="16"/></g>';
 }
 function summitFlag(x, y){
-  x = r1(x + 14); y = r1(y + 4);
+  // the pole stands in the very tip of the peak, its foot sunk into the rock, and a small cairn holds it
+  x = r1(x); y = r1(y);
+  var top = r1(y - 27);
   return '<g class="pk-top" data-tip="summit" data-cp="summit" tabindex="0" role="button" aria-label="summit">' +
-    '<line class="pk-pole" x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + r1(y - 22) + '"/>' +
-    '<polygon class="pk-cloth" points="' + r1(x + 1) + ',' + r1(y - 22) + ' ' + r1(x + 15) + ',' + r1(y - 18) + ' ' + r1(x + 1) + ',' + r1(y - 13) + '"/>' +
-    '<text class="pk-lbl pk-top-l" x="' + r1(x + 19) + '" y="' + r1(y - 14) + '">SUMMIT ' + fmt(CONFIG.height) + ' M</text>' +
-    '<rect class="pk-ring" x="' + r1(x - 10) + '" y="' + r1(y - 30) + '" width="20" height="32"/>' +
-    '<rect class="pk-hit" x="' + r1(x - 8) + '" y="' + r1(y - 26) + '" width="28" height="30"/></g>';
+    '<line class="pk-pole" x1="' + x + '" y1="' + r1(y + 3) + '" x2="' + x + '" y2="' + top + '"/>' +
+    '<polygon class="pk-cairn" points="' + r1(x - 4) + ',' + r1(y + 5) + ' ' + r1(x - 1.5) + ',' + r1(y - 1) + ' ' + r1(x + 2) + ',' + r1(y - 1.5) + ' ' + r1(x + 4.5) + ',' + r1(y + 5) + '"/>' +
+    // a cloth with a wave in it and a swallow tail
+    '<path class="pk-cloth" d="M' + r1(x + .8) + ',' + top + ' C' + r1(x + 6) + ',' + r1(top - 2.2) + ' ' + r1(x + 11) + ',' + r1(top + 2.2) + ' ' + r1(x + 17) + ',' + r1(top + .2) +
+      ' L' + r1(x + 13.5) + ',' + r1(top + 4.8) + ' L' + r1(x + 17) + ',' + r1(top + 9.6) +
+      ' C' + r1(x + 11) + ',' + r1(top + 11.8) + ' ' + r1(x + 6) + ',' + r1(top + 7.4) + ' ' + r1(x + .8) + ',' + r1(top + 9.6) + ' Z"/>' +
+    '<text class="pk-lbl pk-top-l" x="' + r1(x + 22) + '" y="' + r1(top + 8) + '">SUMMIT ' + fmt(CONFIG.height) + ' M</text>' +
+    '<rect class="pk-ring" x="' + r1(x - 10) + '" y="' + r1(top - 6) + '" width="32" height="' + r1(y - top + 14) + '"/>' +
+    '<rect class="pk-hit" x="' + r1(x - 8) + '" y="' + r1(top - 4) + '" width="30" height="' + r1(y - top + 10) + '"/></g>';
 }
 // ---------- the climber ----------
 // A jointed figure drawn in its own units (about 62 tall), facing right, hip
@@ -780,6 +786,7 @@ var css = [
   ".peak .pk-sel-u{fill:none; stroke:var(--paper); stroke-width:10; stroke-linecap:butt; pointer-events:none;}",
   ".peak .pk-selt{fill:var(--ink);}",
   ".peak .pk-pole{stroke:var(--ink); stroke-width:1.5;}",
+  ".peak .pk-cairn{fill:var(--ink); stroke:var(--ink); stroke-width:.6; stroke-linejoin:round;}",
   ".peak .pk-pen{fill:#fbfaf6; stroke:var(--ink); stroke-width:1;} .peak .pk-camp.on .pk-pen{fill:var(--accent);} .peak .pk-camp.on .pk-lbl{fill:var(--accent);}",
   ".peak .pk-cloth{fill:var(--accent); transform-box:fill-box; transform-origin:left center;}",
   ".peak.won .pk-top-l{fill:var(--accent);}",
