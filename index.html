@@ -669,7 +669,7 @@
 <script src="vault.js?v=7"></script>
 <script src="journal.js?v=4"></script>
 <script src="peak.js?v=9"></script>
-<script src="focus.js?v=3"></script>
+<script src="focus.js?v=4"></script>
 <script>
 // ---------- storage ----------
 // Everything is saved to IndexedDB, which has room for photos and covers
@@ -1968,6 +1968,7 @@ function app(BOOT){
   peakTg.addEventListener("click", function(){
     if(T.peak === false) delete T.peak; else T.peak = false;
     save(); applyPeakMode(); renderGrid();
+    if(T === state && focusOn() && !focusView.hidden) paintFocus(state);   // keep the panel's mountain link in step
   });
 
   // ---------- start date ----------
@@ -2215,7 +2216,14 @@ function app(BOOT){
       notes:focusNotes,
       off:function(){ state.focus.on = false; save(); renderPage(); },
       days:function(){ fxDays = !fxDays; document.body.classList.toggle("fx-days", fxDays); },
-      daysShown:function(){ return fxDays; }
+      daysShown:function(){ return fxDays; },
+      // the mountain is optional: off shows the plain progress bar (same setting as the hover button)
+      mountainOn:function(){ return !!window.Peak && state.peak !== false; },
+      mountain:function(){
+        if(!window.Peak) return;
+        if(state.peak === false) delete state.peak; else state.peak = false;
+        save(); applyPeakMode(); renderGrid();
+      }
     });
   }
   focusTg.addEventListener("click", function(){

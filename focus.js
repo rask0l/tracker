@@ -8,7 +8,7 @@
 //   Focus.hasData(f)    any logged time, session or running timer (the backup reminder)
 //   Focus.mount(ctx)    draw the panel on the home tracker; ctx = { root, focus,
 //                       skill(), save(), startSkill(name, goal), hasOld(),
-//                       notes(), off(), days(), daysShown() }
+//                       notes(), off(), days(), daysShown(), mountainOn(), mountain() }
 //
 // The skill is the home tracker's title. `log` maps a local YYYY-MM-DD date to
 // the minutes practised that day (index.html ticks the home box of every day
@@ -400,6 +400,8 @@ function main(ctx, box){
   goalBtn.title = "how much practice makes a day count";
   var notesBtn = btn("fx-link", "notes →", function(){ ctx.notes(); });
   var daysBtn = btn("fx-link", ctx.daysShown() ? "hide days" : "show days", function(){ ctx.days(); mount(ctx); });
+  var mtnBtn = ctx.mountain ? btn("fx-link", ctx.mountainOn() ? "mountain on" : "mountain off", function(){ ctx.mountain(); mount(ctx); }) : null;
+  if(mtnBtn){ mtnBtn.title = "show or hide the mountain; off shows the plain progress bar"; mtnBtn.setAttribute("aria-pressed", ctx.mountainOn() ? "true" : "false"); }
   var newBtn = btn("fx-link", "new skill", function(){
     // a running session is stopped and logged to this skill first, like the stop button
     if(F.timer){
@@ -413,14 +415,14 @@ function main(ctx, box){
   offBtn.title = "show the full site again (turn it back on with the focus button under the title)";
   // the rarely used links wait behind ⋯
   var xtra = el("span", "fx-xtra"); xtra.hidden = !moreOpen;
-  [goalBtn, daysBtn, newBtn, offBtn].forEach(function(b){ xtra.appendChild(b); });
+  [goalBtn, daysBtn, mtnBtn, newBtn, offBtn].forEach(function(b){ if(b) xtra.appendChild(b); });
   var moreBtn = btn("fx-link fx-xbtn" + (moreOpen ? " on" : ""), "⋯", function(){
     moreOpen = !moreOpen; xtra.hidden = !moreOpen;
     moreBtn.classList.toggle("on", moreOpen); moreBtn.setAttribute("aria-expanded", moreOpen ? "true" : "false");
   });
   moreBtn.setAttribute("aria-expanded", moreOpen ? "true" : "false");
-  moreBtn.setAttribute("aria-label", "more: goal, days, new skill, focus off");
-  moreBtn.title = "goal, show days, new skill, focus off";
+  moreBtn.setAttribute("aria-label", "more: goal, days, mountain, new skill, focus off");
+  moreBtn.title = "goal, show days, mountain, new skill, focus off";
   [logBtn, notesBtn, moreBtn, xtra].forEach(function(b){ foot.appendChild(b); });
   box.appendChild(foot);
   box.appendChild(logRow);

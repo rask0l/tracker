@@ -66,8 +66,8 @@ tracked by practice time. Read before changing `focus.js`, `focusTicks()`,
   with hour milestones (`Focus.MILES`: 10, 50, 100, 500, 1000; passing one
   shows a line once, gone again if an undo takes the total back under it),
   the sessions, then `+ log time`, `notes →` and `⋯`,
-  which opens the goal (click to cycle), `show days`, `new skill` and
-  `focus off` (open for the session only). A running session adds to today
+  which opens the goal (click to cycle), `show days`, `mountain on/off`,
+  `new skill` and `focus off` (open for the session only). A running session adds to today
   only its part since local midnight, and to this week only its part since
   Monday 00:00; the total gets all of it. The panel draws itself again at
   local midnight while it is on screen (a minute later if you are typing
@@ -80,7 +80,9 @@ tracked by practice time. Read before changing `focus.js`, `focusTicks()`,
   it out (derived, nothing is lost).
 - In focus mode the home tracker's count row, grid, note cards and footer
   are hidden (`show days` brings the grid back for the session); the
-  mountain stays and is the progress. `focusTicks()` runs on every focus
+  mountain is the progress unless it is switched off (`mountain off` in
+  the `⋯` row, the same `peak:false` setting as the hover button; the plain
+  bar shows instead). `focusTicks()` runs on every focus
   save and ticks the home box of each day whose minutes reach the goal; it
   never unticks, and gives home a start date of today if it had none.
 - `new skill` while a session runs stops it the same way as the stop
