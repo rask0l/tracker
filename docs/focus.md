@@ -1,6 +1,6 @@
 # Focus mode (focus.js)
 
-Master one thing. The home tracker is the one skill you are working on,
+Master one skill. The home tracker is the one skill you are working on,
 tracked by practice time. Read this before changing `focus.js`,
 `focusTicks()`, `startSkill()`, `focusNotes()`, `paintFocus()` or the
 sidebar's "more".
@@ -78,7 +78,7 @@ sidebar's "more".
     total back under it removes the line;
   - the sessions;
   - `+ log time`, `notes →` and `⋯`. The `⋯` opens the goal (click to
-    cycle), `show days`, `mountain on/off`, `new skill` and `focus off`,
+    cycle), `mountain on/off`, `new skill` and `focus off`,
     and stays open for the session only.
 
   A running session adds to today only its part since local midnight, and
@@ -87,14 +87,13 @@ sidebar's "more".
   and a minute later if you are typing in it. The tab title shows the
   running clock.
 
-  Milestones replace the game here, so focus time earns no xp, coins or
-  quests. Once a skill is set, `gameSources()` leaves home out of the
-  game's trackers while focus mode is on, so the days the practice ticks
-  earn no xp. Before a skill is chosen, home still counts. Turning focus
-  off with a skill set brings home's tick xp back into the game, and
-  turning it on again takes it out. The xp is derived, so nothing is lost.
-- In focus mode the home tracker's count row, grid, note cards and footer
-  are hidden. `show days` brings the grid back for the session. The
+  Hour milestones are the only reward. There is no xp, and none should be
+  added.
+- In focus mode the home tracker's count row, start and days row, grid, note
+  cards and footer are hidden, and so are `+ add icon`, `+ add cover`,
+  `+ add subtitle` and `Aa`. An icon or cover already there still shows. The
+  `+` add to page button stays, because the owner uses it. `focus off` brings
+  everything back. The
   mountain is the progress unless you switch it off with `mountain off` in
   the `⋯` row. That is the same `peak:false` setting as the hover button,
   and the plain bar shows instead. `focusTicks()` runs on every focus save
@@ -116,18 +115,17 @@ sidebar's "more".
   the old notes page stays under "more". Home gets the new title, a
   cleared grid and today as its start. Nothing is deleted.
 - Sidebar: home and the skill's notes page stay. Every other page sits
-  behind `more (N) ▾`, and so do the game card and `+ new page`. That
-  covers the Command Center, the game, CWES notes, finance, the journal
-  and old trackers. The group is open only for this session. The open page
-  is always shown.
+  behind `more (N) ▾`, and so does `+ new page`. The group is open only for
+  this session. The open page is always shown.
+- `+ new page` offers notes (a plain document page), CWES notes, a Command
+  Center or a day tracker. Finance and journal pages can't be made any more.
+  Existing ones still open and save as before.
 - `hasData()` counts logged time, sessions, a running timer and past
   skills.
-- The Command Center opens in its simple view. See `docs/planner.md`.
 
 ## Planned next
 
-- The game page still exists behind "more" with its CWES quests and
-  badges. The owner asked to rework the achievements, and hour milestones
-  are the first step. Ask before changing or removing the game itself.
+- Ask the owner whether the finance, CWES notes and journal pages can go
+  completely. They hold data, so export first.
 - A feature freeze runs through 2027-01-08, set in `CLAUDE.md`. The owner
   chose to build focus mode anyway.

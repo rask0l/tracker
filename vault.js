@@ -769,19 +769,19 @@ function findings(rq, rs){
     });
     if(html && rs.status < 300){
       var csp = header(rs.headers, "content-security-policy");
-      if(!csp) add("info", "no Content-Security-Policy: nothing limits injected scripts");
-      if(!header(rs.headers, "x-frame-options") && !/frame-ancestors/i.test(csp)) add("info", "no X-Frame-Options or frame-ancestors: the page can be framed (clickjacking)");
+      if(!csp) add("info", "no Content-Security-Policy, so nothing limits injected scripts");
+      if(!header(rs.headers, "x-frame-options") && !/frame-ancestors/i.test(csp)) add("info", "no X-Frame-Options or frame-ancestors, so another site can frame the page (clickjacking)");
       if(!header(rs.headers, "x-content-type-options")) add("info", "no X-Content-Type-Options: nosniff");
     }
     ["server", "x-powered-by", "x-aspnet-version", "x-generator"].forEach(function(h){
       var v = header(rs.headers, h);
-      if(v && /\d/.test(v)) add("info", h + ": “" + v + "” gives away a version: look it up for known CVEs", "r:" + h);
+      if(v && /\d/.test(v)) add("info", h + ": “" + v + "” shows a version. look it up for known CVEs", "r:" + h);
     });
     var acao = header(rs.headers, "access-control-allow-origin"), origin = header(rq.headers, "origin");
     if(acao && origin && acao === origin) add("lead", "Access-Control-Allow-Origin echoes the Origin you sent" + (/true/i.test(header(rs.headers, "access-control-allow-credentials")) ? " and allows credentials: test CORS data theft" : ": check with an attacker origin"));
     else if(acao === "*" && /true/i.test(header(rs.headers, "access-control-allow-credentials"))) add("warn", "CORS allows any origin with credentials");
     var err = /(SQL syntax|mysql_fetch|mysqli?_|ORA-\d{5}|PG::|PostgreSQL.*ERROR|SQLite.*error|SQLSTATE|ODBC|Unclosed quotation mark|Traceback \(most recent call last\)|\.java:\d+\)|Warning:\s.*\son line \d+|Fatal error:|Stack trace)/i.exec(body);
-    if(err) add("lead", "the response holds an error message (“" + err[1] + "”): a sign the input reaches something that breaks, and it leaks internals");
+    if(err) add("lead", "the response holds an error message (“" + err[1] + "”). your input may have caused it, and the message shows internal details");
   }
   if(rq.ok){
     // parameter names are matched word by word (redirect_uri, returnTo,
@@ -793,21 +793,21 @@ function findings(rq, rs){
       var last = ws[ws.length - 1] || "", flat = ws.join("");
       if(num && (/^(u|g)?u?id$|^[a-z]{2,12}id$/.test(last) && !/^(valid|paid|grid|void|android|raid)$/.test(last) ||
          any(ws, ["account", "order", "invoice", "profile", "user", "customer", "ticket", "item", "product"])))
-        add("lead", "“" + p.k + "” is a numeric id: change it to test for IDOR", key);
+        add("lead", "“" + p.k + "” is a numeric id. change it to test for IDOR", key);
       if(any(ws, ["url", "uri", "redirect", "next", "return", "dest", "destination", "callback", "continue", "goto", "target", "feed", "webhook", "link", "site"]) ||
          /(url|uri)$/.test(flat) || /^(https?:)?\/\//i.test(p.v))
-        add("lead", "“" + p.k + "” takes a URL: test SSRF and open redirect", key);
+        add("lead", "“" + p.k + "” takes a URL. test SSRF and open redirect", key);
       if(!num && (any(ws, ["file", "filename", "path", "page", "template", "include", "folder", "lang", "language", "view", "dir", "document", "doc", "download", "load", "read"]) ||
          /^[\w\/.-]+\.(php|html?|txt|inc|log|conf|xml|json|pdf|jsp|aspx?)$/i.test(p.v)))
-        add("lead", "“" + p.k + "” looks like it names a file: test path traversal and file inclusion", key);
+        add("lead", "“" + p.k + "” may name a file. test path traversal and file inclusion", key);
       if(!num && any(ws, ["cmd", "exec", "execute", "command", "ping", "host", "hostname", "ip", "run", "process", "daemon"]))
-        add("lead", "“" + p.k + "” may reach a system command: test command injection", key);
+        add("lead", "“" + p.k + "” may reach a system command. test command injection", key);
     });
     if(rq.method === "POST" && /x-www-form-urlencoded|multipart/i.test(rq.ct) && rq.cookies.length &&
        !rq.params.some(function(p){ return /csrf|xsrf|token|nonce|authenticity/i.test(p.k); }) && !header(rq.headers, "x-csrf-token"))
-      add("lead", "a cookie-authenticated POST form with no anti-CSRF token: test CSRF");
+      add("lead", "a cookie-authenticated POST form with no anti-CSRF token. test CSRF");
     if(rq.method === "GET" && rq.params.some(function(p){ return /pass(word)?|pwd|secret|token|api_?key/i.test(p.k); }))
-      add("warn", "a secret travels in the URL, so it lands in logs, history and Referer headers");
+      add("warn", "the URL contains a secret, so logs, browser history and Referer headers will contain it too");
     var auth = header(rq.headers, "authorization");
     var jw = jwtIn(auth) || rq.cookies.map(function(c){ return jwtIn(c[1]); }).filter(Boolean)[0];
     if(jw) add("lead", "JWT found (alg " + (jw.header.alg || "?") + "): try alg none, a weak HMAC secret, and changing claims; decoded below");
@@ -1446,7 +1446,7 @@ function mount(ctx){
       newEntry("http", { title:rq.ok ? rq.method + " " + rq.path.slice(0, 80) : "", body:tplBody("http"), extra:{ http:{ req:req.replace(/\n+$/, "\n"), res:res, ann:{} } } });
     }
     main.appendChild(section("new request", [ta, h("div", { class:"vt-row-acts" }, [h("button", { type:"button", class:"vt-btn vt-primary", text:"analyse", onclick:make })])]));
-    main.appendChild(h("p", { class:"vt-muted vt-small", text:"each request lists its parameters, headers and cookies, lets you annotate any of them, and points out leads: parameters reflected in the response, cookies without flags, ids worth changing, URLs worth pointing elsewhere, errors, JWTs. leads are things to test, not proof." }));
+    main.appendChild(h("p", { class:"vt-muted vt-small", text:"each request lists its parameters, headers and cookies, lets you annotate any of them, and points out leads: parameters reflected in the response, cookies without flags, ids worth changing, parameters that take a URL, errors, JWTs. leads are things to test, not proof." }));
   }
   function payloadsHome(main){
     var all = [], R = rctx("");
@@ -2190,11 +2190,11 @@ function mount(ctx){
     var learning = V.modules.filter(function(m){ return m.status === "learning"; })[0], todo = V.modules.filter(function(m){ return m.status === "todo"; })[0];
     if(learning) next.push({ t:"keep going: " + learning.name, go:function(){ showModule(learning); } });
     else if(todo) next.push({ t:"start: " + todo.name, go:function(){ showModule(todo); } });
-    if(!V.notes.some(function(n){ return tagsOf(n).indexOf("finding") >= 0; })) next.push({ t:"write a practice finding: the exam ends in a report", go:function(){ newEntry("note", { tpl:"finding" }); } });
+    if(!V.notes.some(function(n){ return tagsOf(n).indexOf("finding") >= 0; })) next.push({ t:"write a practice finding, because the exam ends with a report", go:function(){ newEntry("note", { tpl:"finding" }); } });
 
     body.appendChild(section("next up", [next.length ? h("ul", { class:"vt-next" }, next.slice(0, 6).map(function(x){
       return h("li", {}, [h("button", { type:"button", class:"vt-link", text:x.t, onclick:x.go })]);
-    })) : h("p", { class:"vt-muted", text:"nothing pressing. pick a module and go deeper." })]));
+    })) : h("p", { class:"vt-muted", text:"nothing to do next. pick a module to study." })]));
 
     var tbl = h("table", { class:"vt-table vt-matrix" }, [
       h("thead", {}, [h("tr", {}, ["module", "notes", "labs", "cards known", "confidence", "last", ""].map(function(c){ return h("th", { text:c }); }))]),
@@ -2271,7 +2271,7 @@ function mount(ctx){
     var f = captureForm(function(){ return V; }, ctx.save, function(e, type){ if(type === "capture") draw(); else openEntry(e); });
     body.appendChild(section("capture", [f.el], h("span", { class:"vt-muted vt-small", text:"Alt+C does this from any page of the site" })));
     var caps = ofType("capture").sort(function(a, b){ return b.updatedAt - a.updatedAt; });
-    if(!caps.length){ body.appendChild(h("p", { class:"vt-muted vt-small", text:"the inbox is empty. capture first, sort later: each capture becomes a note or a payload, or joins an existing entry." })); return; }
+    if(!caps.length){ body.appendChild(h("p", { class:"vt-muted vt-small", text:"the inbox is empty. you can turn each capture into a note or a payload, or add it to an existing entry." })); return; }
     body.appendChild(section("waiting " + caps.length, caps.map(function(n){
       var to = h("input", { class:"vt-in vt-relin", list:"vt-dl-" + p.id, placeholder:"add to an entry…", spellcheck:"false", "data-native-undo":"",
         onkeydown:function(e){ if(e.key === "Enter"){ e.preventDefault(); append(); } } });
@@ -2337,7 +2337,7 @@ function mount(ctx){
       cards.length ? h("button", { type:"button", class:"vt-link", text:"cram all " + cards.length, title:"every card now, hardest first; it still updates their schedule", onclick:function(){ startCards(true); } }) : null
     ]));
     if(!cards.length && !marked.length){
-      body.appendChild(empty("nothing to review yet", "write question :: answer in any entry for flashcards, or press revise on a note to put the whole note on the schedule: revising shows its headings as questions."));
+      body.appendChild(empty("nothing to review yet", "write question :: answer in any entry for flashcards, or press revise on a note to put the whole note on the schedule. revising shows its headings as questions."));
       return;
     }
     var max = Math.max.apply(null, soon.concat([1]));
@@ -2380,7 +2380,7 @@ function mount(ctx){
   function cardSession(body, S){
     var c = null;
     while(S.i < S.queue.length && !(c = cards.filter(function(x){ return x.id === S.queue[S.i]; })[0])) S.i++;
-    if(!c){ doneScreen(body, S, S.again ? plural(S.again, "card") + " came back for another go." : "clean run."); return; }
+    if(!c){ doneScreen(body, S, S.again ? plural(S.again, "card") + " shown again." : "you got every card right the first time."); return; }
     var R = rctx(c.note.id);
     progress(body, S, S.queue.length);
     var cardEl = h("div", { class:"vt-rcard vt-md" }, [h("div", { class:"vt-rq", html:inline(c.f, R) }), S.shown ? h("div", { class:"vt-ra", html:inline(c.b, R) }) : null]);
@@ -2548,7 +2548,7 @@ function mount(ctx){
       h("div", { class:"vt-toggle" }, [
         h("button", { type:"button", class:"vt-tog" + (G.orph ? "" : " on"), text:"everything", onclick:function(){ G.orph = false; G.userView = false; draw(); } }),
         h("button", { type:"button", class:"vt-tog" + (G.orph ? " on" : ""), text:"not connected yet (" + orphans + ")",
-          title:"entries connected to nothing: open one and press + connect", onclick:function(){ G.orph = true; G.userView = false; draw(); } })
+          title:"entries with no connections. open one and press + connect", onclick:function(){ G.orph = true; G.userView = false; draw(); } })
       ]),
       find,
       h("button", { type:"button", class:"vt-link", text:"fit", title:"zoom to show everything", onclick:function(){ G.userView = false; fit(); paint(); } }),
@@ -2942,7 +2942,7 @@ function captureBox(getV, save, done){
 }
 // index.html hands over { page(), save(), go(id) } so Alt+C works on every page
 function attach(api){ attached = api; }
-// a game quest opens the notes on a tab: "labs", "review", or "finding" (a new finding note);
+// open the notes on a tab: "labs", "review", or "finding" (a new finding note);
 // picked up by the next mount of that page
 var pendingShow = {};
 function show(pageId, what){ pendingShow[pageId] = String(what || ""); }

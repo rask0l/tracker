@@ -643,7 +643,7 @@ function celebrate(st, text, g){
 function tipText(st, kind, idx, long){
   var p = progress(st.model.done, st.model.n), lines;
   if(kind === "man") lines = [p.done + " / " + p.n + " DAYS · " + p.pct + "%", fmt(p.elev) + " M · " + fmt(p.remaining) + " M TO GO"];
-  else if(kind === "base") lines = ["BASE CAMP · DAY 0", "0 M · WHERE EVERY CLIMB STARTS"];
+  else if(kind === "base") lines = ["BASE CAMP · DAY 0", "0 M"];
   else {
     var c = kind === "summit" ? { name:"SUMMIT", day:p.n, f:1, elev:CONFIG.height, reached:p.summit } : p.camps[idx];
     lines = [c.name + " · DAY " + c.day + " · " + fmt(c.elev) + " M"];

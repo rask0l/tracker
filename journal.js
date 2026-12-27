@@ -7,7 +7,7 @@
 //   Journal.hasData(j)    anything worth backing up (the sidebar's reminder)
 //   Journal.mount(ctx)    draw the page; ctx = { root, page, save, dayWork(date) }
 //
-// Deliberately not part of the game: no xp, points, badges or streaks, and a
+// Deliberately without any scoring: no xp, points, badges or streaks, and a
 // missed day is never held against you. Nothing is required: every field is
 // optional, a 2-minute check-in is enough. Insights describe what shows up
 // together in your own entries and never claim that one thing causes another.
@@ -323,7 +323,7 @@ function mount(ctx){
     // a gap is just information: no catching up asked
     if(isToday && !J.days[t]){
       var last = lastEntry(t);
-      if(last && dayDiff(last, t) >= 3) body.appendChild(h("p", { class:"jn-quiet", text:"last entry " + dayDiff(last, t) + " days ago. no need to fill the gap: today is enough." }));
+      if(last && dayDiff(last, t) >= 3) body.appendChild(h("p", { class:"jn-quiet", text:"last entry " + dayDiff(last, t) + " days ago. you don't have to fill in the missed days." }));
     }
     // the loop: what yesterday-you said mattered most, and whether it happened
     var prevKey = lastEntry(date), prev = prevKey && dayDiff(prevKey, date) <= 3 ? J.days[prevKey] : null;
@@ -421,7 +421,7 @@ function mount(ctx){
     ], "jn-b", null, "I"));
     // C. what went wrong: concrete facts, a kind word, and a thought record when a thought is stuck
     body.appendChild(section("what went wrong", [
-      h("p", { class:"jn-hint", text:"honest, not harsh. stick to what happened, not what it says about you." }),
+      h("p", { class:"jn-hint", text:"write what happened. leave out what you think it says about you." }),
       chips(vocab(GOT, "got"), D.got, function(tg){ set(function(x){ var i = x.got.indexOf(tg); if(i >= 0) x.got.splice(i, 1); else x.got.push(tg); }); draw(); }, "+ something else"),
       area(D.wrong, "what exactly happened? when, where, and what was I doing just before? what could I try differently next time?", function(v){ set(function(x){ x.wrong = v; }); }, "jn-write"),
       h("span", { class:"jn-llab" }, ["a kinder look ", evTag("R")]),
@@ -444,7 +444,7 @@ function mount(ctx){
       planEl.hidden = !T.first;
     }
     body.appendChild(section("tomorrow, as an if-then plan", [
-      h("p", { class:"jn-hint", text:"one specific plan beats a long list. the main thing and its when-and-where are in the check-in above." }),
+      h("p", { class:"jn-hint", text:"write one specific plan. the main thing and its when-and-where are in the check-in above." }),
       h("div", { class:"jn-row" }, [tomField("obst", "what might get in the way?", "e.g. I'll want to check my phone first"), tomField("cope", "if that happens, then I will…", "e.g. put it in the other room and start the timer")]),
       tomField("stop", "one thing to stop", "optional"),
       planEl
@@ -461,7 +461,7 @@ function mount(ctx){
   // a CBT thought record, one per stuck thought (up to 5 a day)
   function thoughtRecords(date, D, set){
     var box = h("div", { class:"jn-trs" });
-    box.appendChild(h("p", { class:"jn-hint", text:"for a thought that keeps bothering you: write the thought, then check it against the facts like a fair judge would." }));
+    box.appendChild(h("p", { class:"jn-hint", text:"use this for a thought that keeps bothering you. write the thought, then list the facts for and against it." }));
     D.tr.forEach(function(r){ box.appendChild(trCard(r, set)); });
     if(D.tr.length < 5) box.appendChild(h("button", { type:"button", class:"jn-btn", text:"+ thought record",
       onclick:function(){ set(function(x){ x.tr.push(normTR({})); }); draw(); } }));
@@ -505,7 +505,7 @@ function mount(ctx){
     }
     body.appendChild(section("write it out", [
       h("p", { class:"jn-hint", text:"for about 15 minutes, write about your deepest thoughts and feelings about what's on your mind: something that's bothering you, something you keep coming back to. write for yourself, nobody else will read it. at the end you can keep it or let it go." }),
-      h("p", { class:"jn-note", text:"it's normal to feel a little stirred up right after; that usually passes. if it gets to be too much, stop. this is a writing exercise, not therapy." }),
+      h("p", { class:"jn-note", text:"it's normal to feel a little upset right after. that usually passes. if it gets to be too much, stop. this is a writing exercise, not therapy." }),
       h("div", { class:"jn-row jn-exbar" }, [clock,
         h("button", { type:"button", class:"jn-btn jn-primary", text:"done: keep it", onclick:function(){ finish(true); } }),
         h("button", { type:"button", class:"jn-btn", text:"done: let it go", title:"delete what I wrote; only that I wrote is kept", onclick:function(){ finish(false); } }),
@@ -811,7 +811,7 @@ function mount(ctx){
     return h("div", {}, [
       topT.length ? h("p", { class:"jn-small" }, ["tags: ", topT.map(function(k){ return k + " ×" + tags[k]; }).join(" · ")]) : null,
       topW.length ? h("p", { class:"jn-small" }, ["words that keep appearing in what went wrong: ", topW.map(function(k){ return k + " (" + wc[k] + " days)"; }).join(" · ")]) : null,
-      h("p", { class:"jn-note", text:"repeated words often point at the real problem. search for one in the timeline to read those days together." })]);
+      h("p", { class:"jn-note", text:"a word you repeat may be the real problem. search for it in the timeline to read those days together." })]);
   }
   function workLink(ds){
     if(!ctx.dayWork) return null;
@@ -820,7 +820,7 @@ function mount(ctx){
     if(hi.length < 3 || lo.length < 3) return null;
     var a = avg(hi), b = avg(lo);
     return h("div", {}, [h("p", { class:"jn-small" }, ["days with 2h+ finished in your Command Center: mood and energy ", h("b", { text:r1(a) }), " (" + hi.length + " days) · other days ", h("b", { text:r1(b) }), " (" + lo.length + " days)"]),
-      h("p", { class:"jn-insight", text:Math.abs(a - b) < 0.3 ? "no real difference between those days." : a > b ? "you tend to feel better on days you get real work done. it could go either way: good days may also make work easier." : "you tend to feel worse on heavy work days. worth watching for overload." })]);
+      h("p", { class:"jn-insight", text:Math.abs(a - b) < 0.3 ? "no real difference between those days." : a > b ? "you tend to feel better on days you get real work done. good days may also make work easier, so this doesn't show which one causes the other." : "you tend to feel worse on heavy work days. worth watching for overload." })]);
   }
 
   // ----- insights about the techniques themselves (experimental self-observation) -----
@@ -936,7 +936,7 @@ function mount(ctx){
   function goalsView(body){
     var t = today();
     if(u.gform){ body.appendChild(goalForm()); }
-    else body.appendChild(h("div", { class:"jn-nav" }, [h("p", { class:"jn-hint" }, ["a few commitments you hold yourself to, checked honestly by you. specific beats vague: \"3h of CWES on 5 days\" works better than \"study more\". ", evTag("R")]),
+    else body.appendChild(h("div", { class:"jn-nav" }, [h("p", { class:"jn-hint" }, ["a few commitments you hold yourself to, checked honestly by you. be specific. \"3h of practice on 5 days\" works better than \"study more\". ", evTag("R")]),
       h("button", { type:"button", class:"jn-btn jn-primary", text:"+ commitment", onclick:function(){ u.gform = { name:"", desc:"", cat:"study", per:"week", n:3, start:t }; draw(); } })]));
     var groups = [["active", "active"], ["paused", "paused"], ["done", "done"], ["dropped", "dropped"]];
     if(!J.goals.length && !u.gform){ body.appendChild(h("div", { class:"jn-empty" }, [h("b", { text:"no commitments yet" }), h("span", { text:"for example: study cybersecurity 3h on 5 days a week, or train 3× a week." })])); return; }

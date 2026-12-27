@@ -8,7 +8,7 @@
 //   Focus.hasData(f)    any logged time, session or running timer (the backup reminder)
 //   Focus.mount(ctx)    draw the panel on the home tracker; ctx = { root, focus,
 //                       skill(), save(), startSkill(name, goal), hasOld(),
-//                       notes(), off(), days(), daysShown(), mountainOn(), mountain() }
+//                       notes(), off(), mountainOn(), mountain() }
 //
 // The skill is the home tracker's title. `log` maps a local YYYY-MM-DD date to
 // the minutes practised that day (index.html ticks the home box of every day
@@ -180,8 +180,8 @@ function mount(ctx, switching){
 
 function setup(ctx, box, switching){
   var F = ctx.focus;
-  box.appendChild(el("div", "fx-k", switching ? "new skill" : "master one thing"));
-  box.appendChild(el("p", "fx-q", "what one skill are you mastering?"));
+  box.appendChild(el("div", "fx-k", switching ? "new skill" : "master one skill"));
+  box.appendChild(el("p", "fx-q", "which skill do you want to master?"));
   var name = el("input", "fx-name");
   name.maxLength = 60; name.spellcheck = false; name.setAttribute("data-native-undo", "");
   name.setAttribute("aria-label", "the skill you are mastering");
@@ -210,7 +210,7 @@ function setup(ctx, box, switching){
   else{
     // a way back to the tracker as it is, nothing moved
     var off = btn("fx-link", "focus off", function(){ ctx.off(); });
-    off.title = "keep the tracker as it is (turn focus mode on later with the focus button under the title)";
+    off.title = "keep the tracker as it is. the focus button under the title turns focus mode on later";
     back.appendChild(off);
   }
   box.appendChild(back);
@@ -399,9 +399,8 @@ function main(ctx, box){
   });
   goalBtn.title = "how much practice makes a day count";
   var notesBtn = btn("fx-link", "notes →", function(){ ctx.notes(); });
-  var daysBtn = btn("fx-link", ctx.daysShown() ? "hide days" : "show days", function(){ ctx.days(); mount(ctx); });
   var mtnBtn = ctx.mountain ? btn("fx-link", ctx.mountainOn() ? "mountain on" : "mountain off", function(){ ctx.mountain(); mount(ctx); }) : null;
-  if(mtnBtn){ mtnBtn.title = "show or hide the mountain; off shows the plain progress bar"; mtnBtn.setAttribute("aria-pressed", ctx.mountainOn() ? "true" : "false"); }
+  if(mtnBtn){ mtnBtn.title = "show or hide the mountain. when it is off you see a plain progress bar"; mtnBtn.setAttribute("aria-pressed", ctx.mountainOn() ? "true" : "false"); }
   var newBtn = btn("fx-link", "new skill", function(){
     // a running session is stopped and logged to this skill first, like the stop button
     if(F.timer){
@@ -410,19 +409,19 @@ function main(ctx, box){
     }
     mount(ctx, true);
   });
-  newBtn.title = "start over with another skill: this one's days move to their own page";
+  newBtn.title = "start another skill. this skill's days move to their own page";
   var offBtn = btn("fx-link", "focus off", function(){ ctx.off(); });
-  offBtn.title = "show the full site again (turn it back on with the focus button under the title)";
+  offBtn.title = "show the full tracker again. the focus button under the title turns focus mode back on";
   // the rarely used links wait behind ⋯
   var xtra = el("span", "fx-xtra"); xtra.hidden = !moreOpen;
-  [goalBtn, daysBtn, mtnBtn, newBtn, offBtn].forEach(function(b){ if(b) xtra.appendChild(b); });
+  [goalBtn, mtnBtn, newBtn, offBtn].forEach(function(b){ if(b) xtra.appendChild(b); });
   var moreBtn = btn("fx-link fx-xbtn" + (moreOpen ? " on" : ""), "⋯", function(){
     moreOpen = !moreOpen; xtra.hidden = !moreOpen;
     moreBtn.classList.toggle("on", moreOpen); moreBtn.setAttribute("aria-expanded", moreOpen ? "true" : "false");
   });
   moreBtn.setAttribute("aria-expanded", moreOpen ? "true" : "false");
-  moreBtn.setAttribute("aria-label", "more: goal, days, mountain, new skill, focus off");
-  moreBtn.title = "goal, show days, mountain, new skill, focus off";
+  moreBtn.setAttribute("aria-label", "more: goal, mountain, new skill, focus off");
+  moreBtn.title = "goal, mountain, new skill, focus off";
   [logBtn, notesBtn, moreBtn, xtra].forEach(function(b){ foot.appendChild(b); });
   box.appendChild(foot);
   box.appendChild(logRow);

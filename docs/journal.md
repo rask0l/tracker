@@ -2,12 +2,12 @@
 
 Read before changing `journal.js` or how `index.html` calls it.
 
-- Journal pages (`journal.js`, `kind:"journal"`, sidebar icon `✎`, "+ new
-  page" → journal): honest daily reflection and self-accountability. It is
-  deliberately **not** part of the game: no xp, points, badges or streaks,
+- Journal pages (`journal.js`, `kind:"journal"`, sidebar icon `✎`, made
+  before December 2026; new ones can't be made): honest daily reflection and self-accountability. It is
+  deliberately without any scoring: no xp, points, badges or streaks,
   and a missed day only shows a neutral "last entry N days ago. no need to
   fill the gap". Nothing is required. index.html calls
-  `Journal.normalize()` when loading, `Journal.fresh()` for a new page,
+  `Journal.normalize()` when loading, `Journal.fresh()` (unused, no new pages),
   `Journal.hasData()` for the backup reminder and `Journal.mount({ root,
   page, save, dayWork })` from `renderPage()`; `dayWork(date)`
   (`journalWork()` in index.html, cached per save) reads the main

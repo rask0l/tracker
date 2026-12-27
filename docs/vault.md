@@ -3,7 +3,7 @@
 Read before changing `vault.js` or how `index.html` calls it.
 
 - CWES workspace pages (`vault.js`, `kind:"vault"`, sidebar icon `§`, made
-  from "+ new page" → cwes notes): a knowledge base for the HTB CWES path
+  from `+ new page`): a knowledge base for the HTB CWES path
   and after. Ten tabs: home, inbox, notes, labs, http, payloads, methods,
   review, roadmap, graph. `vault` is `{ v:2, modules, notes, vars, cards,
   act, imgs }`; `normalize()` migrates v1 (notes without a type become

@@ -12,13 +12,13 @@ The owner chose a 30-day freeze so study time goes to CWES, not to this
 site. Until 2027-01-08 only fix bugs and data-safety problems here. If asked
 to build or extend a feature, say it is frozen and first ask how many CWES
 study sessions were done this week; build it only if the owner still wants
-it after that. Switching existing settings (the game off and so on) is fine.
+it after that. Switching existing settings is fine.
 
 ## Layout
 
 - `index.html` is the site: a static page with inline CSS and JS, no
   framework, no Jekyll layout. Page types live in their own scripts:
-  `finance.js`, `planner.js` (Command Center and the game), `vault.js`
+  `finance.js`, `planner.js` (Command Center, a plain planner), `vault.js`
   (CWES notes), `journal.js`, `peak.js` (the default mountain view of a
   tracker's progress) and `focus.js` (focus mode, the default: master one
   skill, tracked by practice time on the home tracker), each loaded by a plain script tag before
@@ -37,7 +37,7 @@ if a change crosses areas, read each one.
 | `save()`, `load()`, `normalize()`, saved shape, blocks, export/import, safety copies, tabs, `sync/` | `docs/storage.md` |
 | `renderPage()`, page kinds, sidebar, icons, covers, page items, undo/redo, reset | `docs/pages.md` |
 | `finance.js` | `docs/finance.md` |
-| `planner.js`, the game, quests, badges, `linkStreaks()` | `docs/planner.md` |
+| `planner.js`, `linkStreaks()`, the removed game's data | `docs/planner.md` |
 | `vault.js` | `docs/vault.md` |
 | `journal.js` | `docs/journal.md` |
 | `focus.js`, focus mode, the sidebar's "more" | `docs/focus.md` |
@@ -58,10 +58,10 @@ When behaviour changes, update the matching `docs/` file in the same commit.
 - Block rows use `bt-<type>` classes, never `blk-<type>` (`.blk-text` is the
   line's input).
 - `[hidden]{display:none !important}` is global on purpose.
-- The journal is deliberately not part of the game: no xp, points, badges
+- The journal deliberately has no scoring: no xp, points, badges
   or streaks (`docs/journal.md`).
-- Don't bring back removed features unasked (the daily template card, a
-  rank reset as a penalty).
+- Don't bring back removed features unasked (the game, the planner's full
+  view, the daily template card, new finance or journal pages).
 
 ## Deploy
 

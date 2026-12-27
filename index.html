@@ -361,11 +361,12 @@
     text-transform:uppercase; padding:.55rem; cursor:pointer;}
   .sb-new:hover{border-color:var(--accent); color:var(--accent);}
   /* focus mode (focus.js): home shows the study panel; everything else waits behind "more" */
+  body.fx-home .head-actions,
   body.fx-home #homeView > .stats,
-  body.fx-home:not(.fx-days) #homeView > .layout,
-  body.fx-home:not(.fx-days) #homeView > footer{display:none;}
+  body.fx-home #homeView > .when,
+  body.fx-home #homeView > .layout,
+  body.fx-home #homeView > footer{display:none;}
   body.fx-on:not(.fx-more-open) .sb-item.fx-more:not(.on),
-  body.fx-on:not(.fx-more-open) #sbGame,
   body.fx-on:not(.fx-more-open) #sbNew{display:none;}
   .sb-more{margin-top:.3rem; background:transparent; border:none; color:var(--muted); font:inherit;
     font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; text-align:left; padding:.3rem .45rem; cursor:pointer;}
@@ -424,26 +425,6 @@
   .np-doc:hover{border-color:var(--accent);}
   .np-doc b{display:block; font-size:.75rem; letter-spacing:.06em;}
   .np-doc small{color:var(--muted); font-size:.6rem; letter-spacing:.06em;}
-  .sb-game{display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:auto auto; align-items:center; gap:.35rem .6rem;
-    margin:.6rem 0 .4rem; padding:.55rem .6rem; background:transparent; border:2px solid var(--line); color:var(--fg);
-    font:inherit; text-align:left; cursor:pointer; position:relative;}
-  .sb-game:hover{border-color:var(--accent);}
-  .sbg-medal{grid-row:1 / span 2; display:block; width:34px; height:34px; line-height:0; filter:drop-shadow(0 0 4px rgba(229,72,75,.4));}
-  .sbg-medal svg{width:100%; height:100%; display:block; overflow:visible;}
-  .sbg-txt{display:flex; flex-direction:column; line-height:1.15; min-width:0;}
-  .sbg-txt b{font-size:.74rem; letter-spacing:.08em; text-transform:uppercase;}
-  .sbg-txt small{font-size:.56rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);}
-  .sbg-coins{font-size:.6rem; color:var(--muted); white-space:nowrap;}
-  .sbg-txt small{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .sbg-txt small.sbg-slip{color:var(--accent);}
-  .sbg-bar{grid-column:2 / span 2; height:4px; background:var(--line); position:relative;}
-  .sbg-bar i{position:absolute; left:0; top:0; bottom:0; background:var(--accent);}
-  .sbg-gain{position:absolute; right:.5rem; top:-.7rem; font-size:.6rem; font-weight:700; color:var(--accent); background:var(--bg); padding:0 .3rem;
-    animation:sbg-up 1.6s ease-out forwards;}
-  @keyframes sbg-up{ 0%{ opacity:0; transform:translateY(4px); } 15%{ opacity:1; transform:none; } 80%{ opacity:1; } 100%{ opacity:0; } }
-  @media (prefers-reduced-motion:reduce){ .sbg-gain{animation:none;} }
-  .game-empty{border:2px dashed var(--line); padding:1.4rem; display:flex; flex-direction:column; gap:1rem; align-items:flex-start;}
-  .game-empty p{margin:0; color:var(--muted); font-size:.8rem; line-height:1.6;}
   .kind-missing{border:2px solid var(--accent); padding:1rem; font-size:.8rem; color:var(--accent);}
   .np-head{margin:.6rem 0 .35rem; font-size:.62rem; letter-spacing:.14em;
     text-transform:uppercase; color:var(--muted);}
@@ -576,7 +557,6 @@
   <aside class="sidebar" id="sidebar" aria-label="pages">
     <div class="sb-head"><span>pages</span><button class="sb-close" id="sbClose" type="button" title="hide sidebar" aria-label="hide sidebar">&laquo;</button></div>
     <nav class="sb-list" id="sbList"></nav>
-    <button class="sb-game" id="sbGame" type="button" hidden aria-label="your level and coins: open the game"></button>
     <button class="sb-new" id="sbNew" type="button">+ new page</button>
     <div class="sb-foot">
       <div class="sb-tools">
@@ -594,7 +574,7 @@
   <div class="main" id="main">
   <div class="cover" id="cover" hidden>
     <img id="coverImg" alt="" draggable="false">
-    <div class="cover-size" id="coverSize" title="drag to change the cover height (double-click resets)"></div>
+    <div class="cover-size" id="coverSize" title="drag to change the cover height. double-click to reset it"></div>
     <div class="cover-bar"><span class="cover-hint">drag to reposition</span><button class="cover-btn" type="button" data-act="change">change</button><button class="cover-btn" type="button" data-act="move">reposition</button><button class="cover-btn" type="button" data-act="bw">b&amp;w</button><button class="cover-btn" type="button" data-act="remove">remove</button></div>
   </div>
   <div class="page">
@@ -628,7 +608,7 @@
     <div class="bar" id="bar"><i id="fill"></i></div>
     <div class="peak" id="peak" hidden></div>
     <div class="when">
-      <span class="when-l"><label class="len-field">start <input type="date" id="start" aria-label="start date"></label><label class="len-field">days <input type="number" id="tkLen" min="1" max="1000" aria-label="number of days"></label><button type="button" class="len-field peak-tg" id="peakTg" aria-pressed="false" title="switch between the mountain and the plain bar">mountain</button><button type="button" class="len-field peak-tg" id="focusTg" hidden title="focus mode: one skill, tracked by study time">focus</button></span>
+      <span class="when-l"><label class="len-field">start <input type="date" id="start" aria-label="start date"></label><label class="len-field">days <input type="number" id="tkLen" min="1" max="1000" aria-label="number of days"></label><button type="button" class="len-field peak-tg" id="peakTg" aria-pressed="false" title="switch between the mountain and the plain bar">mountain</button><button type="button" class="len-field peak-tg" id="focusTg" hidden title="turn on focus mode, which tracks practice time on one skill">focus</button></span>
       <span id="status"></span>
     </div>
 
@@ -663,13 +643,13 @@
   </div>
   </div>
 
-<!-- the Finance, Command Center and CWES notes page types live in their own files -->
-<script src="finance.js?v=3"></script>
-<script src="planner.js?v=33"></script>
-<script src="vault.js?v=7"></script>
-<script src="journal.js?v=4"></script>
-<script src="peak.js?v=10"></script>
-<script src="focus.js?v=4"></script>
+<!-- page types live in their own files; Finance and journal pages still open, new ones can't be made -->
+<script src="finance.js?v=4"></script>
+<script src="planner.js?v=34"></script>
+<script src="vault.js?v=8"></script>
+<script src="journal.js?v=5"></script>
+<script src="peak.js?v=11"></script>
+<script src="focus.js?v=5"></script>
 <script>
 // ---------- storage ----------
 // Everything is saved to IndexedDB, which has room for photos and covers
@@ -957,31 +937,13 @@ function app(BOOT){
     st.icon = normIcon(o.icon);
     st.pages = normPages(o.pages);
     st.sidebarHidden = !!o.sidebarHidden;
-    if(window.Planner){
-      st.game = o.game ? Planner.normGame(o.game)
-        : Planner.mergeGames(st.pages.filter(function(p){ return p.kind === "planner" && p.planner; }).map(function(p){ return p.planner.game; }));
-    }else if(o.game) st.game = o.game;       // planner.js didn't load: keep it exactly as saved
-    if(window.Planner && st.game && !st.game.pageMade) makeGamePage(st);
+    if(o.game) st.game = o.game;       // the removed game's record: kept exactly as saved, never read
     // focus mode (focus.js): absent means a fresh one, switched on; if focus.js
     // didn't load, keep it exactly as saved
     if(window.Focus) st.focus = Focus.normalize(o.focus);
     else if(o.focus) st.focus = o.focus;
     return st;
   }
-  // the game gets its own page, once: right after the first Command Center
-  function makeGamePage(st, force){
-    var pls = st.pages.filter(function(p){ return p.kind === "planner"; });
-    if(!pls.length && !force) return null;
-    var gp = st.pages.filter(function(p){ return p.kind === "game"; })[0];
-    if(!gp){
-      gp = { kind:"game", id:uid(), title:"game", label:"", icon:null, cover:null, items:[] };
-      var at = pls.length ? st.pages.indexOf(pls[0]) + 1 : st.pages.length;
-      st.pages.splice(at, 0, gp);
-    }
-    st.game.pageMade = true;
-    return gp;
-  }
-
   var storageLocked = false;     // set when saved data exists but can't be read
   var lockWhy = "";              // "unreadable" | "idb" (main storage didn't open) | "sync"
   // Safety copies: full states kept in IndexedDB under "<kind>-<time>" before
@@ -1049,7 +1011,6 @@ function app(BOOT){
                       blocks:[mkBlock("text","",false)] } ];
     st.lastExport = ""; st.items = []; st.cover = null; st.icon = null;
     st.pages = []; st.sidebarHidden = false;
-    if(window.Planner) st.game = Planner.normGame({});
     return st;
   }
   // a failed save (usually storage full from photos) must never be silent
@@ -1062,7 +1023,7 @@ function app(BOOT){
   var writing = false, pendingJson = null, pendingAt = 0, waiters = [];
   function saved(ok, why){
     if(ok){ if(saveFailed){ saveFailed = false; toast(null); } }
-    else{ saveFailed = true; toast("couldn't save (" + why + "). export a backup now so nothing is lost"); }
+    else{ saveFailed = true; toast("couldn't save (" + why + "). export a backup now to keep your changes"); }
   }
   function flushWrite(){
     var json = pendingJson, at = pendingAt, ws = waiters;
@@ -1135,7 +1096,7 @@ function app(BOOT){
   function otherTab(at){
     if(staleTab || !state || !(+at > (state.savedAt || 0))) return;
     staleTab = true; pendingJson = null;
-    if(!document.hidden){ toast("changed in another tab: reloading"); setTimeout(function(){ location.reload(); }, 800); }
+    if(!document.hidden){ toast("your data changed in another tab. reloading"); setTimeout(function(){ location.reload(); }, 800); }
   }
   document.addEventListener("visibilitychange", function(){ if(!document.hidden && staleTab) location.reload(); });
 
@@ -1144,16 +1105,12 @@ function app(BOOT){
     if(storageLocked || staleTab) return Promise.resolve(false);
     var snap = snapOf(state);
     if(snap === curSnap) return Promise.resolve(true);   // nothing changed
-    // the first real change of the day saves today's quests with it, whichever page made it
-    // (cheap check; kept quest wins are saved where planner items change)
-    if(!restoring && window.Planner && Planner.needsLock && Planner.needsLock(state.game)) lockToday();
-    snap = snapOf(state);
     if(!restoring) recordUndo(curSnap);
     curSnap = snap;
     state.savedAt = Date.now();
     var json = JSON.stringify(state);
     schedulePush();
-    scheduleProfile();
+    scheduleBackup();
     if(!BOOT.idbOk){
       try{ localStorage.setItem(KEY, json); saved(true); announce(state.savedAt); return Promise.resolve(true); }
       catch(e){ saved(false, "storage full"); return Promise.resolve(false); }
@@ -1165,11 +1122,6 @@ function app(BOOT){
       pendingJson = json; pendingAt = state.savedAt;   // a newer state replaces one still waiting
       if(!writing) flushWrite();
     });
-  }
-  // save today's quest picks and any kept quest wins into the game record
-  function lockToday(){
-    if(!window.Planner || !Planner.lockQuests || !state.game) return;
-    try{ var G0 = siteScore(); if(G0) Planner.lockQuests(state.game, G0); }catch(e){}
   }
 
   var state = load();
@@ -1701,7 +1653,6 @@ function app(BOOT){
         items.forEach(function(it){
           var row = document.createElement("div");
           row.className = "plan-item" + (it.done ? " done" : "") + (it.allDay ? " allday" : "");
-          row.style.borderLeftColor = it.color;
           if(!it.allDay){
             var ck = document.createElement("button");
             ck.type = "button"; ck.className = "plan-ck" + (it.done ? " on" : "");
@@ -1709,7 +1660,7 @@ function app(BOOT){
             ck.setAttribute("aria-label", (it.done ? "untick " : "tick ") + it.title);
             ck.addEventListener("click", function(){
               if(!Planner.tick(pl.planner, date, it.key)) return;
-              linkStreaks(); lockToday(); save(); renderGrid(); refreshDayHead();
+              linkStreaks(); save(); renderGrid(); refreshDayHead();
             });
             row.appendChild(ck);
           }
@@ -2061,18 +2012,6 @@ function app(BOOT){
   var addIcon  = document.getElementById("addIcon");
 
   function pageById(id){ return state.pages.filter(function(p){ return p.id === id; })[0] || null; }
-  function openFinancePage(){
-    var fp = state.pages.filter(function(p){ return p.kind === "finance"; })[0];
-    if(fp) go(fp.id);
-  }
-  // a quest button or the game page can open the CWES notes on a tab ("labs", "review", or "finding" for a new finding)
-  function openVaultPage(what){
-    var vp = state.pages.filter(function(p){ return p.kind === "vault"; })[0];
-    if(!vp) return;
-    if(window.Vault && Vault.show) Vault.show(vp.id, what);
-    go(vp.id);
-    if(isNarrow()) document.body.classList.remove("sb-shown");
-  }
   // "▶ study" on a CWES module starts the main Command Center's timer, then opens it
   function studyTimer(title){
     var pl = state.pages.filter(function(p){ return p.kind === "planner" && p.planner; })[0];
@@ -2084,14 +2023,6 @@ function app(BOOT){
     go(pl.id);
     return "";
   }
-  function openGamePage(){
-    if(!window.Planner || !state.game) return;
-    var gp = state.pages.filter(function(p){ return p.kind === "game"; })[0];
-    if(!gp){ gp = makeGamePage(state, true); save(); }
-    go(gp.id);
-    if(isNarrow()) document.body.classList.remove("sb-shown");
-  }
-  document.getElementById("sbGame").addEventListener("click", openGamePage);
   // quick capture (Alt+C) works on every page: it saves into the first CWES notes page
   if(window.Vault) Vault.attach({
     page:function(){ return state.pages.filter(function(p){ return p.kind === "vault" && p.vault; })[0] || null; },
@@ -2108,10 +2039,6 @@ function app(BOOT){
     if(k === "home") return state;
     var p = pageById(k);
     return p && p.kind === "tracker" ? p : null;
-  }
-  function trackerList(){
-    return [state].concat(state.pages.filter(function(p){ return p.kind === "tracker"; }))
-      .map(function(t){ return { id:trackerKey(t), title:t.title }; });
   }
   function plannerFor(t){
     if(!window.Planner) return null;
@@ -2136,7 +2063,7 @@ function app(BOOT){
   // of each day whose minutes reach the goal (never unticks), in the same save.
   var focusView = document.getElementById("focusView");
   var focusTg = document.getElementById("focusTg");
-  var fxDays = false, fxMore = false;          // this session only: show the grid / the other pages
+  var fxMore = false;          // this session only: show the other pages
   function focusOn(){ return !!(window.Focus && state.focus && state.focus.on); }
   function focusTicks(){
     var F = state.focus;
@@ -2203,7 +2130,6 @@ function app(BOOT){
     var on = focusOn(), home = on && p === state;
     document.body.classList.toggle("fx-on", on);
     document.body.classList.toggle("fx-home", home);
-    document.body.classList.toggle("fx-days", fxDays);
     document.body.classList.toggle("fx-more-open", fxMore);
     focusView.hidden = !home;
     focusTg.hidden = !window.Focus || !state.focus || on || p !== state;
@@ -2215,8 +2141,6 @@ function app(BOOT){
       startSkill:startSkill, hasOld:homeHasOld,
       notes:focusNotes,
       off:function(){ state.focus.on = false; save(); renderPage(); },
-      days:function(){ fxDays = !fxDays; document.body.classList.toggle("fx-days", fxDays); },
-      daysShown:function(){ return fxDays; },
       // the mountain is optional: off shows the plain progress bar (same setting as the hover button)
       mountainOn:function(){ return !!window.Peak && state.peak !== false; },
       mountain:function(){
@@ -2233,66 +2157,9 @@ function app(BOOT){
     renderPage();
   });
 
-  // ---- one game for the whole site (planner.js scores it) ----
-  // every planner page (the first is the main one: quests, bosses, the cleared-day streak),
-  // trackers no planner keeps (+20 xp a ticked box) and Finance pages (+15 xp a day with money logged).
-  // Once a skill is set in focus mode, home is the skill, ticked from practice time: milestones, not the
-  // game, so it earns nothing (before a skill is chosen home's old ticks still count).
-  function gameSources(){
-    return {
-      planners:state.pages.filter(function(p){ return p.kind === "planner" && p.planner; }),
-      trackers:(focusOn() && state.focus.set ? [] : [state]).concat(state.pages.filter(function(p){ return p.kind === "tracker"; }))
-        .filter(function(tr){ return !plannerFor(tr); })
-        .map(function(tr){ return { id:trackerKey(tr), title:tr.title, start:tr.start, n:tr.n, days:tr.days }; }),
-      finances:state.pages.filter(function(p){ return p.kind === "finance" && p.finance; }).map(function(p){ return p.finance; }),
-      // CWES notes pages: solved labs, flashcards remembered, write-ups, findings
-      vaults:state.pages.filter(function(p){ return p.kind === "vault" && p.vault; }).map(function(p){ return p.vault; })
-    };
-  }
-  function siteScore(){
-    if(!window.Planner || !state.game) return null;
-    return Planner.score(gameSources(), state.game);
-  }
-  var profTimer = null, lastXp = null;
-  // scoring the whole game isn't free: wait for a pause in typing before redrawing the card
-  // the backup reminder refreshes here too, so changes on any page can turn it red
-  function scheduleProfile(){ if(profTimer) clearTimeout(profTimer); profTimer = setTimeout(function(){ renderProfile(); renderBackup(); }, 600); }
-  function renderProfile(){
-    profTimer = null;
-    var card = document.getElementById("sbGame");
-    if(!card) return;
-    var G = null;
-    if(state.game && !state.game.off){ try{ G = siteScore(); }catch(e){ G = null; } }
-    card.hidden = !G;
-    if(!G) return;
-    card.innerHTML = "";
-    var medal = document.createElement("i"); medal.className = "sbg-medal"; medal.innerHTML = Planner.medalHTML(G.rank[2], G.rankR);
-    var txt = document.createElement("span"); txt.className = "sbg-txt";
-    var lv = document.createElement("b"); lv.textContent = "lvl " + G.level + (G.stars ? " " + new Array(G.stars + 1).join("★") : "");
-    // the rank, and your form (the last 28 days): the level never drops, the form does
-    var rk = document.createElement("small"); rk.textContent = G.rank[1] + (G.form ? " · " + G.form.tier : "");
-    if(G.form && (G.form.tier === "slipping" || G.form.tier === "cold")) rk.className = "sbg-slip";
-    txt.appendChild(lv); txt.appendChild(rk);
-    var coins = document.createElement("span"); coins.className = "sbg-coins"; coins.textContent = G.coins + " coins";
-    var bar = document.createElement("span"); bar.className = "sbg-bar";
-    var fillEl = document.createElement("i"); fillEl.style.width = Math.round((G.xp - G.base) / (G.next - G.base) * 100) + "%";
-    bar.appendChild(fillEl);
-    card.appendChild(medal); card.appendChild(txt); card.appendChild(coins); card.appendChild(bar);
-    card.title = G.xp + " xp · " + (G.next - G.xp) + " to level " + (G.level + 1) + (G.form ? " · form " + G.form.tier + ": " + G.form.pct + "% of your best 4 weeks" : "");
-    if(lastXp !== null && G.xp > lastXp){
-      var gain = document.createElement("span"); gain.className = "sbg-gain"; gain.textContent = "+" + (G.xp - lastXp) + " xp";
-      card.appendChild(gain);
-    }
-    lastXp = G.xp;
-  }
-  function streakOf(k){
-    var t = trackerByKey(k);
-    if(!t) return null;
-    var keep = T; T = t;                  // streaks() reads the tracker on screen
-    var r = streaks();
-    T = keep;
-    return { title:t.title || "untitled", cur:r.cur, best:r.best };
-  }
+  // the backup reminder waits for a pause in typing, so changes on any page can turn it red
+  var backupT = null;
+  function scheduleBackup(){ if(backupT) clearTimeout(backupT); backupT = setTimeout(function(){ backupT = null; renderBackup(); }, 600); }
   function cur(){
     var m = /^#p\/(.+)$/.exec(location.hash);
     return (m && pageById(decodeURIComponent(m[1]))) || state;
@@ -2410,13 +2277,15 @@ function app(BOOT){
 
   // ---- sidebar ----
   function renderSidebar(){
-    scheduleProfile();
+    scheduleBackup();
     sbList.innerHTML = "";
     var open = cur();
     // focus mode keeps only home and the skill's notes in view; the rest sit behind "more"
     var fx = focusOn(), hiddenN = 0, fxPage = fx ? focusPage() : null;
     document.body.classList.toggle("fx-on", fx);
     [state].concat(state.pages).forEach(function(p){
+      // the removed game's page: listed only if you put something on it (or it is open)
+      if(p.kind === "game" && p !== open && !p.cover && !(p.items && p.items.length)) return;
       var home = isHome(p);
       var row = document.createElement("div");
       var more = fx && !home && p !== fxPage;
@@ -2477,22 +2346,16 @@ function app(BOOT){
     if(isNarrow()) document.body.classList.remove("sb-shown");
     (p.kind === "tracker" ? tkTitle : docTitle).focus();
   }
-  function newFinance(){
-    addNewPage({ kind:"finance", id:uid(), title:"money", label:"", icon:null, cover:null,
-                 items:[], finance:Finance.fresh() });
+  function newVault(){
+    addNewPage({ kind:"vault", id:uid(), title:"cwes notes", label:"", icon:null, cover:null,
+                 items:[], vault:Vault.fresh() });
   }
   function newPlanner(){
     addNewPage({ kind:"planner", id:uid(), title:"command center", label:"", icon:null, cover:null,
                  items:[], planner:Planner.fresh() });
-    // the first Command Center also brings the game page (once)
-    if(state.game && !state.game.pageMade){ makeGamePage(state); save(); renderSidebar(); }
-  }
-  function newJournal(){
-    addNewPage({ kind:"journal", id:uid(), title:"journal", label:"", icon:null, cover:null,
-                 items:[], journal:Journal.fresh() });
   }
   // what the main Command Center shows as finished on a day, for the journal (read only):
-  // the titles, and the minutes of finished timed work (personal and flex left out)
+  // the titles, and the minutes of finished timed work (flex windows left out)
   var jwCache = { at:null, map:{} };
   function journalWork(date){
     if(!window.Planner) return null;
@@ -2504,13 +2367,9 @@ function app(BOOT){
     Planner.dayItems(pl.planner, date).forEach(function(it){ if(it.done && !it.allDay && !seen[it.title]){ seen[it.title] = 1; items.push(it.title); } });
     var mins = 0;
     pl.planner.acts.forEach(function(a){
-      if(a.date === date && a.done && a.start != null && a.end != null && a.area !== "personal" && a.sub !== "flex") mins += Math.max(0, a.end - a.start);
+      if(a.date === date && a.done && a.start != null && a.end != null && a.sub !== "flex") mins += Math.max(0, a.end - a.start);
     });
     return (jwCache.map[date] = { items:items, mins:mins });
-  }
-  function newVault(){
-    addNewPage({ kind:"vault", id:uid(), title:"cwes notes", label:"", icon:null, cover:null,
-                 items:[], vault:Vault.fresh() });
   }
   function newDoc(){
     addNewPage({ kind:"doc", id:uid(), title:"", label:"", icon:null, cover:null,
@@ -2528,43 +2387,22 @@ function app(BOOT){
     pop.className = "new-pop";
     var doc = document.createElement("button");
     doc.type = "button"; doc.className = "np-doc";
-    doc.innerHTML = "<b>document</b><small>notes, headings, quotes, photos</small>";
+    doc.innerHTML = "<b>notes</b><small>text, headings, quotes, photos</small>";
     doc.addEventListener("click", newDoc);
     pop.appendChild(doc);
-    if(window.Finance){
-      var fin = document.createElement("button");
-      fin.type = "button"; fin.className = "np-doc";
-      fin.innerHTML = "<b>finance</b><small>income, expenses, monthly overview</small>";
-      fin.addEventListener("click", newFinance);
-      pop.appendChild(fin);
-    }
-    if(window.Journal){
-      var jnb = document.createElement("button");
-      jnb.type = "button"; jnb.className = "np-doc";
-      jnb.innerHTML = "<b>journal</b><small>daily check-in, reflection, reviews, patterns</small>";
-      jnb.addEventListener("click", newJournal);
-      pop.appendChild(jnb);
-    }
     if(window.Vault){
       var vlt = document.createElement("button");
       vlt.type = "button"; vlt.className = "np-doc";
-      vlt.innerHTML = "<b>cwes notes</b><small>linked notes, command arsenal, flashcards, syllabus</small>";
+      vlt.innerHTML = "<b>cwes notes</b><small>notes, labs, payloads, flashcards, roadmap</small>";
       vlt.addEventListener("click", newVault);
       pop.appendChild(vlt);
     }
     if(window.Planner){
       var pln = document.createElement("button");
       pln.type = "button"; pln.className = "np-doc";
-      pln.innerHTML = "<b>command center</b><small>day and week planner, focus areas, review</small>";
+      pln.innerHTML = "<b>command center</b><small>a plain list for each day and week</small>";
       pln.addEventListener("click", newPlanner);
       pop.appendChild(pln);
-      if(!state.pages.some(function(p){ return p.kind === "game"; })){
-        var gmb = document.createElement("button");
-        gmb.type = "button"; gmb.className = "np-doc";
-        gmb.innerHTML = "<b>game</b><small>your level, badges, bosses and rewards</small>";
-        gmb.addEventListener("click", function(){ closeNewPop(); openGamePage(); });
-        pop.appendChild(gmb);
-      }
     }
     var head = document.createElement("div");
     head.className = "np-head"; head.textContent = "day tracker";
@@ -2681,10 +2519,10 @@ function app(BOOT){
   function renderPage(){
     var p = cur(), tk = isTracker(p);
     slashClose(); closeIconPop(); closePageMenu(); closeNewPop();
+    if(window.Planner) Planner.unmount();
     // finance, planner, or a kind this copy can't read: none of them are documents
     var special = !tk && !!p.kind && p.kind !== "doc";
     var fin = special && p.kind === "finance" && !!window.Finance;
-    var gm = special && p.kind === "game" && !!window.Planner;
     var vt = special && p.kind === "vault" && !!window.Vault;
     var jn = special && p.kind === "journal" && !!window.Journal;
     var pl = special && !fin && !vt && !jn;
@@ -2703,28 +2541,14 @@ function app(BOOT){
       else if(jn){ jnView.innerHTML = ""; Journal.mount({ root:jnView, page:p, save:save, dayWork:journalWork }); }
       else if(pl){
         plView.innerHTML = "";
-        if(gm){
-          var mainPl = state.pages.filter(function(x){ return x.kind === "planner" && x.planner; })[0];
-          if(mainPl) Planner.mountGame({ root:plView, page:mainPl, save:function(){ linkStreaks(); return save(); },
-            trackers:trackerList, streakOf:streakOf, game:state.game, score:siteScore, openFinance:openFinancePage, openVault:openVaultPage,
-            openPlanner:function(then){ go(mainPl.id); if(then) setTimeout(then, 0); } });
-          else{
-            // the game runs on a Command Center: offer to make one
-            var empty = document.createElement("div"); empty.className = "game-empty";
-            var em = document.createElement("p");
-            em.textContent = "the game runs on your Command Center: every block you finish there earns xp, and so do tracker boxes and logged money. make one to start.";
-            var mk = document.createElement("button"); mk.type = "button"; mk.className = "btn"; mk.textContent = "+ command center";
-            mk.addEventListener("click", newPlanner);
-            empty.appendChild(em); empty.appendChild(mk); plView.appendChild(empty);
-          }
-        }
-        else if(p.kind === "planner" && window.Planner) Planner.mount({ root:plView, page:p,
-          save:function(){ linkStreaks(); return save(); }, trackers:trackerList, streakOf:streakOf,
-          game:state.game, score:siteScore, openGame:openGamePage, openFinance:openFinancePage, openVault:openVaultPage });
+        if(p.kind === "planner" && window.Planner) Planner.mount({ root:plView, page:p,
+          save:function(){ linkStreaks(); return save(); },
+          linkTitle:function(k){ var t = trackerByKey(k); return t ? t.title || "untitled" : null; } });
         else{
           var msg = document.createElement("p");
           msg.className = "kind-missing";
-          msg.textContent = "this page's code didn't load, so it is kept exactly as saved. refresh the page to open it.";
+          if(p.kind === "game") msg.textContent = "the game was removed. its record is still in your saved data and your backups.";
+          else msg.textContent = "this page's code didn't load, so it is kept exactly as saved. refresh the page to open it.";
           plView.appendChild(msg);
         }
       }
@@ -2760,7 +2584,7 @@ function app(BOOT){
     sync.base = +at || 0;
     try{ if(sync.base) localStorage.setItem(SYNC_KEY + "-base", String(sync.base)); else localStorage.removeItem(SYNC_KEY + "-base"); }catch(e){}
   }
-  var CONFLICT_MSG = "paused: this browser and the cloud both changed. press sync to choose";
+  var CONFLICT_MSG = "sync is paused because this browser and the cloud both changed. press sync to choose a copy";
 
   function syncApi(path, opts){
     opts = opts || {};
@@ -2769,7 +2593,7 @@ function app(BOOT){
     return fetch(sync.cfg.url + path, opts).then(function(r){
       if(r.status === 401) throw new Error("wrong sync key");
       return r;
-    }, function(){ throw new Error("offline or worker unreachable"); });
+    }, function(){ throw new Error("can't reach the worker. check your connection"); });
   }
   function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join(""); }
   function sha(text){ return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(hex); }
@@ -2830,7 +2654,7 @@ function app(BOOT){
       clearTimeout(sync.timer); sync.timer = setTimeout(push, wait); return Promise.resolve();
     }
     if(syncCount(false) >= SYNC_DAILY){
-      sync.err = "daily sync limit reached; changes are saved here and sync resumes tomorrow";
+      sync.err = "daily sync limit reached. changes are saved in this browser and sync resumes tomorrow";
       paintSync(); return Promise.resolve();
     }
     syncCount(true); lastPushAt = Date.now();
@@ -2989,9 +2813,9 @@ function app(BOOT){
     if(sync.cfg){ url.value = sync.cfg.url; key.value = sync.cfg.token; } else off.hidden = true;
     function say(t, bad){ msg.textContent = t; msg.classList.toggle("bad", !!bad); }
     function ask(text){ choice.hidden = false; pop.querySelector(".sp-q").textContent = text; }
-    if(sync.conflict) ask("this browser and the cloud both changed since they last matched (cloud saved " +
-      (sync.conflict.at ? ago(sync.conflict.at) : "recently") + ", this browser " + (state.savedAt ? ago(state.savedAt) : "a while ago") +
-      "). which one should stay? the other is kept here as a safety copy.");
+    if(sync.conflict) ask("this browser and the cloud both changed since the last sync. the cloud was saved " +
+      (sync.conflict.at ? ago(sync.conflict.at) : "recently") + " and this browser " + (state.savedAt ? ago(state.savedAt) : "a while ago") +
+      ". which copy do you want to keep? the other stays here as a safety copy.");
     pop.querySelector(".sp-go").addEventListener("click", function(){
       var u = url.value.trim().replace(/\/+$/, ""), k = key.value.trim();
       if(!/^https?:\/\/\S+$/.test(u)){ say("enter the worker's address (https://...)", true); return; }
@@ -3007,7 +2831,7 @@ function app(BOOT){
         if(r.status === 404){ say("connected. uploading this browser's copy..."); return push(true).then(function(){ say(sync.err ? sync.err : "connected and synced", !!sync.err); }); }
         var at = +r.headers.get("X-Saved-At") || 0;
         if(at && at === state.savedAt){ setBase(at); say("connected. this browser and the cloud already match"); paintSync(); return; }
-        ask("the cloud already has data (saved " + ago(at) + "). this browser's copy was saved " + (state.savedAt ? ago(state.savedAt) : "a while ago") + ". which one should stay? the other is kept here as a safety copy.");
+        ask("the cloud already has data, saved " + ago(at) + ". this browser's copy was saved " + (state.savedAt ? ago(state.savedAt) : "a while ago") + ". which copy do you want to keep? the other stays here as a safety copy.");
         say("");
       }).catch(function(e){ sync.cfg = prev; say(e.message, true); });
     });
@@ -3054,7 +2878,7 @@ function app(BOOT){
     STORE.get(c.key).then(function(raw){
       var s = null;
       try{ s = normalize(JSON.parse(raw)); }catch(e){}
-      if(!s){ say("this copy can't be read by this version of the site. download it instead", true); return; }
+      if(!s){ say("this version of the site can't read that copy. download it instead", true); return; }
       say("restoring...");
       return safetyCopy("before-restore", JSON.stringify(state)).then(function(){
         state = s; storageLocked = false; lockWhy = "";
@@ -3068,7 +2892,7 @@ function app(BOOT){
     var pop = copiesPop = document.createElement("div");
     pop.className = "sync-pop copies-pop";
     pop.innerHTML = '<div class="sp-head">safety copies</div>' +
-      '<p class="sp-q">kept automatically before anything replaced your data. restoring one keeps what is here now as another copy.</p>' +
+      '<p class="sp-q">the site saves a copy before it replaces your data. if you restore one, your current data becomes another copy.</p>' +
       '<div class="cp-list"></div><div class="sp-msg"></div>';
     var list = pop.querySelector(".cp-list"), msg = pop.querySelector(".sp-msg");
     function say(t, bad){ msg.textContent = t; msg.classList.toggle("bad", !!bad); }
@@ -3243,7 +3067,7 @@ function app(BOOT){
     // keep the browser's own text undo: the app's undo would take back your
     // last saved change instead of what you just typed
     if(e.target && e.target.closest && e.target.closest(".sync-pop, .icon-pop, .new-pop, .font-pop, " +
-       ".fin-form, .fin-search, .pl-form, .pl-quick, .pl-planbox, .pl-tpl, [data-native-undo]")) return;
+       ".fin-form, .fin-search, .pl-form, [data-native-undo]")) return;
     e.preventDefault(); e.stopPropagation();
     if(isUndo) undo(); else redo();
   }, true);
@@ -3326,7 +3150,7 @@ function app(BOOT){
     { type:"countdown", label:"countdown", hint:"days until a date",  w:260 },
     { type:"image",   label:"photo",   hint:"from your device", w:300 }
   ];
-  var PAGE_PH = { text:"write something", h:"heading", quote:"a quote that keeps you going", callout:"tip" };
+  var PAGE_PH = { text:"write something", h:"heading", quote:"a quote you like", callout:"tip" };
   var pageBox = document.getElementById("pageItems");
 
   function growText(ta){ ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
@@ -3373,7 +3197,7 @@ function app(BOOT){
       crop.type = "button"; crop.className = "pi-crop"; crop.textContent = "crop";
       var fit = document.createElement("button");
       fit.type = "button"; fit.className = "pi-fit"; fit.textContent = "fit";
-      fit.title = "back to the photo's own shape";
+      fit.title = "use the photo's original shape";
       ctl.appendChild(fit); ctl.appendChild(crop); ctl.appendChild(bw);
     }
     ctl.appendChild(del);
@@ -3738,8 +3562,8 @@ function app(BOOT){
 
   renderGrid(); refreshDay();
   if(storageLocked) toast(lockWhy === "idb"
-    ? "this browser's storage didn't open, so this is an older read-only copy and nothing you change is saved. reload the page to try again"
-    : "couldn't read your saved data, so nothing will be saved over it. import a backup, or ask for help before changing anything");
+    ? "this browser's storage didn't open. you are looking at an older copy, and changes to it are not saved. reload the page to try again"
+    : "couldn't read your saved data. the site won't save over it. import a backup, or ask for help before you change anything");
   paintSync();
   if(sync.cfg) syncCheck();
   window.dispatchEvent(new Event("app-ready"));   // the app starts after saved data is read

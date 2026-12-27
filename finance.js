@@ -389,7 +389,7 @@ function mount(ctx){
       out.push(t.net >= 0
         ? "you kept " + m$(t.net) + " of your " + m$(t.inc) + " income (" + Math.round(t.rate) + "%)."
         : "you spent " + m$(-t.net) + " more than you earned.");
-    }else out.push("no income recorded this month, so everything spent came from savings.");
+    }else out.push("no income recorded this month, so your spending came out of savings.");
     var cs = catSpend(f, function(x){ return x.date.slice(0, 7) === u.month; });
     var top = Object.keys(cs.by).sort(function(a, b){ return cs.by[b] - cs.by[a]; })[0];
     if(top) out.push("your biggest expense is " + catName(top) + ": " + m$(cs.by[top]) + " (" + Math.round(cs.by[top] / cs.total * 100) + "% of spending).");
@@ -751,7 +751,7 @@ function mount(ctx){
     }
     var status = own ? (Object.keys(f.budgets).length ? "set for " + monthLabel(u.month) + "." : "")
                      : bf.from ? "carried over from " + monthLabel(bf.from) + ". changing anything saves a copy for " + monthLabel(u.month) + "."
-                               : "no budgets yet. type amounts below; they carry over to later months until you change them.";
+                               : "no budgets yet. type amounts below. they carry over to later months until you change them.";
     body.appendChild(h("p", { class:"fin-hint", text:status + " amounts in " + f.currency + "." }));
 
     // monthly limit
@@ -920,9 +920,9 @@ function mount(ctx){
       })).concat([addM]));
     body.appendChild(section("currency", [
       h("label", { class:"fin-cur" }, [ "primary currency", cur,
-        h("small", { text: locked ? "locked once you have transactions: changing it would relabel amounts without converting them."
+        h("small", { text: locked ? "you can't change this once you have transactions, because the amounts would not be converted."
                                   : "all totals and budgets use this currency. pick it before adding transactions." }) ]),
-      rateRows.length ? h("div", { class:"fin-slist fin-rates" }, [ h("div", { class:"fin-slabel", text:"last exchange rates you used (suggested for new entries; past ones never change)" }) ].concat(rateRows)) : null
+      rateRows.length ? h("div", { class:"fin-slist fin-rates" }, [ h("div", { class:"fin-slabel", text:"last exchange rates you used. new entries suggest them, and past entries keep their own" }) ].concat(rateRows)) : null
     ]));
     body.appendChild(section("categories & methods", [ h("div", { class:"fin-scols" }, [ catList("expense"), catList("income"), methods ]) ]));
   }

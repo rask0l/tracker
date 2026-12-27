@@ -45,7 +45,7 @@ Read before changing `finance.js` or how `index.html` calls it.
     savings-rate line (percent never shares an axis with money), category
     bars, and a month-by-month table with the same numbers.
   - index.html only calls `Finance.normalize()` when loading,
-    `Finance.fresh()` for a new page and `Finance.mount({ root, page, save })`
+    `Finance.fresh()` (unused, no new pages) and `Finance.mount({ root, page, save })`
     from `renderPage()`; finance pages reuse the document title block. Saves
     go through the app's `save()`, so IndexedDB, sync, export/import and undo
     cover finance too. Undo groups typing only when the save happens inside

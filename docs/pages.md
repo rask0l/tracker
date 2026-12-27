@@ -10,6 +10,7 @@ Page kinds, the URL hash, icons, covers, free-floating page items, undo/redo and
   above (`kind:"tracker"`), or `kind:"finance"` with a `finance` object, or
   `kind:"planner"` with a `planner` object, or `kind:"vault"` with a `vault`
   object, or `kind:"journal"` with a `journal` object.
+  A `kind:"game"` page is left from the removed game (`docs/planner.md`).
   Pages saved before trackers existed have no `kind` and load as documents.
   A page whose kind this copy can't read (an older copy of the site, or its
   script failed to load) is kept exactly as saved and shows a "refresh"
@@ -38,9 +39,9 @@ Page kinds, the URL hash, icons, covers, free-floating page items, undo/redo and
 - Undo/redo: Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or Ctrl+Y redoes, anywhere
   on the page (app-level, so the browser's own text undo is replaced, except
   inside the sync/icon/font/new-page popups and in forms whose typing isn't
-  saved yet: the finance and planner add/edit forms, quick log, plan day,
-  template name, the finance search, and inputs marked `data-native-undo`
-  such as "+ add a category" or a new reward; there the app's undo would take
+  saved yet: the finance and planner add/edit forms,
+  the finance search, and inputs marked `data-native-undo`
+  such as "+ add a category"; there the app's undo would take
   back the last saved change instead of the typing). `save()` compares snapshots
   (`snapOf()`: the state as JSON without `savedAt`, photos swapped for
   `\u0000img:<n>` tokens kept once in `imgById`), which is also how it skips
